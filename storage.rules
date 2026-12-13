@@ -1,0 +1,12 @@
+rules_version = '2';
+// Fotos das memórias: leitura e envio só para contas convidadas, imagens até 15 MB.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function member() { return request.auth != null && firestore.exists(/databases/(default)/documents/members/$(request.auth.uid)); }
+    match /mem/{file} {
+      allow read: if member();
+      allow create: if member() && request.resource.size < 15 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
+      allow delete: if member();
+    }
+  }
+}

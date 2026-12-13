@@ -1,0 +1,42 @@
+rules_version = '2';
+// Vilma 360: só contas convidadas leem e gravam.
+// Papéis (members/{uid}.role): admin, familia, cuidadora, vilma, leitura.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function email() { return request.auth.token.email.lower(); }
+    function me() { return get(/databases/$(database)/documents/members/$(request.auth.uid)).data; }
+    function member() { return signed() && exists(/databases/$(database)/documents/members/$(request.auth.uid)); }
+    function admin() { return member() && me().role == 'admin'; }
+    function writer() { return member() && me().role != 'leitura'; }
+    function invite() { return get(/databases/$(database)/documents/invites/$(email())).data; }
+
+    // Acessos: a própria pessoa cria o seu cadastro só se houver convite para o e-mail dela, com o papel do convite.
+    match /members/{uid} {
+      allow read: if member();
+      allow create: if signed() && request.auth.uid == uid && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/invites/$(email()))
+        && request.resource.data.role == invite().role;
+      allow update, delete: if admin();
+    }
+    match /invites/{mail} {
+      allow read: if admin() || (signed() && email() == mail);
+      allow write: if admin();
+    }
+    // Chaves do app Android: só administradores.
+    match /devices/{id} { allow read, write: if admin(); }
+    // Tokens de notificação: cada pessoa cuida dos seus.
+    match /tokens/{uid} { allow read, write: if signed() && request.auth.uid == uid && member(); }
+    // Códigos para vincular o Telegram: criados pela própria pessoa.
+    match /tglinks/{code} { allow create: if member() && request.resource.data.uid == request.auth.uid; }
+    // Só o servidor mexe nestas.
+    match /telegram/{id} { allow read, write: if false; }
+    match /usage/{id} { allow read, write: if false; }
+
+    // Dados do cuidado (remédios, doses, diário, agenda, memórias, avisos...).
+    match /{col}/{id} {
+      allow read: if member() && !(col in ['members', 'invites', 'devices', 'tokens', 'tglinks', 'telegram', 'usage']);
+      allow write: if writer() && !(col in ['members', 'invites', 'devices', 'tokens', 'tglinks', 'telegram', 'usage']);
+    }
+  }
+}
