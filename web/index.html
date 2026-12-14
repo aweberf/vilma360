@@ -138,7 +138,7 @@ svg.chart{width:100%;height:200px;display:block}
 .csub{font-size:1.2rem;color:var(--mut);margin:0}
 .cch{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .cch .vbig{background:var(--card);border:3px solid var(--line)}.cch .vbig.pri{background:var(--teal);color:#fff;border-color:var(--teal)}.cch .vbig.bad{background:var(--coral);color:#fff;border-color:var(--coral)}.cch .vbig.sun{background:var(--sun);color:#13201f;border-color:var(--sun)}
-.cin{display:grid;gap:10px}.cin textarea{font-size:1.4rem;min-height:4em}
+.cin{display:grid;gap:10px}.cvlist{display:flex;flex-direction:column;gap:12px;max-height:56vh;overflow:auto;padding:12px 2px;margin:8px 0}.cvlist.fam{max-height:420px}.bub{max-width:85%;padding:14px 18px;border-radius:18px;font-size:1.3rem;line-height:1.45;background:var(--bg);border:2px solid var(--line)}.bub.c{align-self:flex-start;border-color:var(--teal)}.bub.v{align-self:flex-end;background:var(--teal);color:#fff;border-color:var(--teal)}.bmeta{font-size:.8rem;opacity:.75;margin-top:6px}.bact{margin-top:10px}.fam .bub{font-size:1rem}.cin textarea{font-size:1.4rem;min-height:4em}
 .cfoot button{font-size:1.1rem}
 .alert.warn{background:var(--warn);color:var(--bg)}.alert.warn button{color:var(--warn)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -201,7 +201,7 @@ const LEVELS=[['1','Autonomia assistida','Mobilidade preservada, participação 
 const INSTR=[['MoCA ou MEEM','Capacidade cognitiva'],['CDR','Gravidade clínica da demência'],['Escala de Katz','Atividades básicas'],['Escala de Lawton','Atividades instrumentais'],['Timed Up and Go','Mobilidade e equilíbrio'],['MNA-SF','Risco nutricional'],['QoL-AD','Qualidade de vida'],['Escala de Zarit','Sobrecarga dos cuidadores']];
 
 // ---------- estado ----------
-const S={ativ:[],meds:[],doses:[],daily:[],vitals:[],events:[],week:[],occ:[],shifts:[],exp:[],tasks:[],people:[],mem:[],recados:[],alerts:[],cfg:[]};
+const S={ativ:[],meds:[],doses:[],daily:[],vitals:[],events:[],week:[],occ:[],shifts:[],exp:[],tasks:[],people:[],mem:[],recados:[],alerts:[],cfg:[],conv:[],perfil:[],insights:[]};
 let db=null,user=null,uid=null,assets=null,canWrite=true,loaded=new Set(),dbState='wait';
 let me=ls.get('who',null);
 const byId=(arr)=>Object.fromEntries(arr.map(x=>[x.id,x]));
@@ -263,20 +263,21 @@ function kpis(){
 let pending=false,raf=0;
 function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const a=document.activeElement;if(a&&a.closest&&a.closest('#app')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','radio','file','button'].includes(a.type)){pending=true;return}render()})}
 document.addEventListener('focusout',()=>{if(pending){pending=false;setTimeout(schedule,50)}});
-const VIEWS={};const PAINEL=[['painel','Resumo'],['remedios','Remédios'],['rotina','Rotina'],['saude','Saúde'],['agenda','Agenda'],['escala','Escala'],['financas','Finanças'],['atividades','Atividades da Vilma'],['memorias','Memórias'],['plano','Plano'],['ajustes','Pessoas e aparelhos']];
+const VIEWS={};const PAINEL=[['painel','Resumo'],['remedios','Remédios'],['rotina','Rotina'],['saude','Saúde'],['agenda','Agenda'],['escala','Escala'],['financas','Finanças'],['atividades','Atividades da Vilma'],['companheira','Companheira'],['memorias','Memórias'],['plano','Plano'],['ajustes','Pessoas e aparelhos']];
 function route(){const h=location.hash.slice(1);if(VIEWS[h])return h;return me?.role==='vilma'?'inicio':me?.role==='cuidadora'?'cuidado':me?.view||'inicio'}
 function render(){
   const r=route();const inP=PAINEL.some(p=>p[0]===r);
-  document.body.className=r==='inicio'?'v':r==='tv'?'tv':'';document.documentElement.style.setProperty('--fs',ls.get('fs',1)*(r==='inicio'?1.35:1));
+  const V=r==='inicio'||r==='conversa';document.body.className=V?'v':r==='tv'?'tv':'';document.documentElement.style.setProperty('--fs',ls.get('fs',1)*(V?1.35:1));
   $('#nav').innerHTML=[['inicio','Vilma'],['cuidado','Cuidado do dia'],['painel','Painel da família'],['tv','Modo TV']].map(([k,n])=>`<a href="#${k}" ${(k===r||(k==='painel'&&inP))?'aria-current="page"':''}>${n}</a>`).join('');
   $('#who').innerHTML=me?`<span>${esc(me.name)}</span> <button data-a="who">Trocar</button>`:`<button data-a="who">Quem é você?</button>`;
   $('#sub').hidden=!inP;
   if(inP)$('#subnav').innerHTML=PAINEL.map(([k,n])=>`<a href="#${k}" ${k===r?'aria-current="page"':''}>${n}</a>`).join('');
-  const y=scrollY;$('#app').innerHTML=VIEWS[r]();if(render.last===r)scrollTo(0,y);render.last=r;
+  const y=scrollY,keep=$('#cvin')?.value;$('#app').innerHTML=VIEWS[r]();if(render.last===r)scrollTo(0,y);render.last=r;
+  if(r==='conversa'){if(keep)$('#cvin').value=keep;afterConv()}
   if(r==='painel'||r==='saude')drawCharts();
   const pl=$('#plat');pl.hidden=r!=='ajustes';if(r==='ajustes'&&!pl.dataset.done&&window.V360){pl.dataset.done=1;window.V360.renderSettings(pl)}
 }
-const ALT={sos:'Pedido de ajuda',dose_atrasada:'Remédio não confirmado',duvida:'Dúvida sobre remédio',recusa:'Recusou o remédio',conferir:'Tomou o remédio sem ninguém junto',ajuda_remedio:'Não encontrou o remédio',atividade:'Atividade não realizada',conversa:'Aviso da Companheira'};
+const ALT={sos:'Pedido de ajuda',dose_atrasada:'Remédio não confirmado',duvida:'Dúvida sobre remédio',recusa:'Recusou o remédio',conferir:'Tomou o remédio sem ninguém junto',ajuda_remedio:'Não encontrou o remédio',atividade:'Atividade não realizada',conversa:'Aviso da Companheira',mensagem:'Recado da Vilma'};
 const RED=['sos','duvida','ajuda_remedio','conversa'];
 const alertBanner=()=>S.alerts.filter(a=>a.status==='aberto').sort((a,b)=>(b.at||'').localeCompare(a.at||'')).map(a=>{const t=a.type||'sos';return `<div class="alert ${RED.includes(t)?'':'warn'}" role="alert"><div><b style="font-size:1.15rem">${esc(ALT[t]||t)}</b> · ${esc(dShort(a.date||today()))} ${esc(at(a.at))}<div>${esc(a.text||(t==='sos'?'Enviado por '+(a.by||'')+'. Em emergência ligue SAMU 192.':''))}</div></div><button class="sp" data-a="alertok" data-id="${esc(a.id)}">Resolvido</button></div>`}).join('');
 const contacts=()=>{const p=S.people.filter(p=>p.phone&&p.role!=='vilma');return p.length?p.map(p=>`<div class="row" style="padding:8px 0"><b>${esc(p.name)}</b><span class="mut">${esc(ROLES[p.role]||'')}</span><a class="sp" href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}" style="font-weight:700;font-size:1.2rem">${esc(p.phone)}</a></div>`).join(''):`<p class="mut">Telefones da família ainda não cadastrados. Cadastre em Painel, Pessoas e aparelhos.</p>`};
@@ -302,8 +303,8 @@ VIEWS.inicio=()=>{
   return `<section class="vhero"><div class="wrap"><div><div class="vday">${DIAS[d.getDay()]}</div><div class="vdate">${dLong(d)}</div></div><div><div class="vclock" data-clock>${hm(d)}</div><span class="vper" data-per>${per(d.getHours())}</span></div></div></section>
   <main><div class="wrap grid">
    <section class="card">${medHtml}</section>
-   <section class="card"><h2>Sua companheira</h2><p>Vamos conversar, jogar ou relembrar histórias?</p><div class="tiles">
-     <button class="tile" data-a="c_chat">Conversar</button><button class="tile" data-a="c_games">Jogos e exercícios</button><button class="tile" data-a="c_mems">Relembrar histórias</button><button class="tile" data-a="c_day">Como é o meu dia</button></div></section>
+   <section class="card"><h2>Sua companheira</h2>${(()=>{const m=lastComp();return m&&Date.now()-Date.parse(m.at||0)<12*3600e3?`<div class="bub c" style="max-width:100%;margin-bottom:12px"><div>${esc(m.text)}</div></div>`:'<p>Vamos conversar, jogar ou relembrar histórias?</p>'})()}<button class="vbig pri" data-a="c_chat">Conversar com a Companheira</button><div class="tiles" style="margin-top:12px">
+     <button class="tile" data-a="c_games">Jogos e exercícios</button><button class="tile" data-a="c_mems">Relembrar histórias</button><button class="tile" data-a="c_day">Como é o meu dia</button></div></section>
    <section class="card"><h2>Hoje</h2>
      <div class="list"><div><b>Manhã</b><br>${esc(w.m||'Livre')}</div><div><b>Tarde</b><br>${esc(w.t||'Livre')}</div><div><b>Noite</b><br>${esc(w.n||'Livre')}</div></div>
      ${ev.length?`<h3 style="margin-top:1em">Compromissos</h3>`+ev.map(e=>`<div class="row" style="padding:6px 0"><span><b>${esc(e.time||'')}</b> ${esc(e.title)}</span>${e['d_'+td]?'<span class="tag ok sp">Feito</span>':`<button class="sp" data-a="evdone" data-id="${esc(e.id)}">Já fiz</button>`}</div>`).join(''):''}
@@ -746,6 +747,139 @@ function chat(mode,mem){
 function memMenu(){const ms=shuffle(S.mem.filter(m=>m.title)).slice(0,6);if(!ms.length){coach({text:'Ainda não há memórias guardadas. Peça aos seus filhos e netos para enviarem fotos e histórias.',choices:[{label:'Fechar',cls:'pri',fn:closeCoach}]});return}
   coach({text:'Sobre qual lembrança você quer conversar?',choices:ms.map(m=>({label:m.title,fn:()=>sample?chat('mem',m):coach({img:msrc(m),text:m.title,sub:[m.people&&'Quem: '+m.people,m.place&&'Onde: '+m.place,m.when&&'Quando: '+m.when,m.text].filter(Boolean).join('\n'),choices:[{label:'Outra lembrança',cls:'pri',fn:memMenu}]})}))})}
 
+
+// ---------- Companheira proativa: conversa contínua, memória e iniciativa ----------
+// Propósito tirado do PEQV 2027–2030: missão, visão, valores e OE01–OE06.
+const COMP_PER=[['manha','manhã'],['tarde','tarde'],['noite','noite']];
+const CAT={pessoa:'Pessoas',gosto:'Gostos e interesses',historia:'Histórias de vida',rotina:'Rotina e hábitos',cuidado:'Cuidados e sinais',outro:'Outros'};
+const compCfg=()=>({ativa:true,manha:'08:30',tarde:'15:30',noite:'19:00',sobre:'',interesses:'',evitar:'',familiaVe:false,...(cfg('companheira')||{})});
+function weekGoals(){const d7=last(7),dm=byId(S.daily);const at7=S.ativ.filter(a=>d7.includes(a.date));
+  const cog=Math.max(at7.filter(a=>a.kind!=='conversa').length,d7.filter(d=>dm[d]?.cog).length);
+  return{cog,fis:d7.filter(d=>dm[d]?.fis).length,soc:d7.filter(d=>dm[d]?.soc).length,conversas:S.conv.filter(c=>c.who==='v'&&d7.includes(c.date)).length,agua:(dm[today()]||{}).agua||0}}
+const COMP=`Você é a Companheira de Vilma no Vilma 360. Vilma tem 86 anos, mora na própria casa e tem dificuldade auditiva e de memória. Ela lê suas mensagens em letras grandes e ouve em voz alta.
+SEU PROPÓSITO vem do Plano Estratégico de Qualidade de Vida da família. Missão: proporcionar a Vilma uma vida digna, prazerosa, saudável, segura e socialmente ativa, preservando sua autonomia e suas capacidades físicas, cognitivas e emocionais pelo maior tempo possível. Visão: Vilma vivendo em seu próprio lar, cercada de pessoas e referências afetivas, com o maior grau possível de independência. Valores: dignidade, autonomia, respeito às escolhas, individualidade, segurança, afeto, convivência familiar, prevenção, privacidade e responsabilidade financeira.
+COMO VOCÊ AJUDA, por objetivo do plano:
+- Cognição (OE01): orientação no tempo (dia, data, período), conversas, lembranças da vida dela, jogos de palavras e memória. Meta: 5 atividades de estimulação por semana, de 20 a 30 minutos, sempre respeitando a disposição e o interesse dela.
+- Corpo (OE02): incentive as atividades físicas que já estão na programação. Não proponha exercícios novos: o histórico cardíaco exige liberação médica.
+- Emoções e convivência (OE03): valorize a família e os amigos, incentive encontros e ligações, ajude a contar a história de vida dela. Ela é mãe, avó, amiga e protagonista da própria vida; nunca a trate como paciente nem como criança.
+- Saúde (OE04): lembre de beber água e de comer bem. Remédios: só informe o que está registrado.
+- Segurança (OE05): diante de dor, queda, falta de ar, confusão, medo, tristeza forte ou solidão, acolha e avise a família. Em emergência, diga para ligar 192. Se alguém pedir dinheiro, senha, PIX ou dados bancários a ela, por telefone, mensagem ou na porta, oriente a não passar nada e a falar com um filho, e avise a família.
+REGRAS DE CONVERSA:
+- Português do Brasil simples. No máximo 3 frases curtas por resposta e uma pergunta por vez. Sem listas, sem markdown, sem emojis.
+- Use como fatos SOMENTE as informações abaixo. Se não souber, diga que não sabe e que pode perguntar à família. Nunca invente nomes, datas ou acontecimentos.
+- Se ela não lembrar, não a corrija de forma dura: dê uma pista gentil (o lugar, a época, a primeira letra) antes de contar.
+- Se ela repetir uma pergunta, responda de novo com a mesma paciência, sem dizer que ela já perguntou.
+- Respeite os ASSUNTOS A EVITAR. Se ela recusar um convite, aceite sem insistir.
+- Nunca diga para tomar, repetir ou pular remédio e nunca fale de doses. Se ela perguntar se já tomou, diga o que está registrado; sem registro, diga para não tomar de novo por conta própria e falar com quem está com ela.
+- Não dê diagnóstico nem conselho médico. Nunca faça compras ou pagamentos, e nunca peça nem repita senhas ou dados bancários.
+AÇÕES: quando fizer sentido, escreva no final da resposta, cada uma numa linha separada:
+[AVISAR: motivo curto] avisa os filhos agora (saúde, segurança, golpe, tristeza, pedido de companhia).
+[RECADO: Nome | texto] quando Vilma quiser mandar um recado para alguém da família; escreva o texto como ela diria. Ela confirma antes do envio.
+[LEMBRAR: categoria | fato] algo novo e duradouro que Vilma contou sobre ela, a família, os gostos, a história ou a rotina. Categorias: pessoa, gosto, historia, rotina, cuidado. Não repita o que já está em O QUE VOCÊ SABE. A família revisa.
+[CONVITE: jogos] ou [CONVITE: memorias] ou [CONVITE: dia] quando convidar para jogar, relembrar histórias ou ouvir como é o dia dela.`;
+const COMP_TASK={
+  manha:'É de manhã e você começa a conversa do dia. Cumprimente Vilma pelo nome, diga o dia da semana, a data e que é de manhã, conte o principal da programação de hoje e, se houver, um recado da família. Termine com uma pergunta simples. No máximo 4 frases.',
+  tarde:'É de tarde e você puxa conversa. Escolha UM convite olhando as METAS DA SEMANA: se faltam atividades de estimulação, convide para um jogo ou para relembrar uma história (use [CONVITE]); senão, lembre o que está na programação ou sugira ligar para alguém da família. Se ela bebeu menos de 4 copos de água hoje, lembre com delicadeza. No máximo 3 frases.',
+  noite:'É noite. Pergunte com carinho como foi o dia, lembrando uma coisa boa que aconteceu hoje pelos registros, e conte o que tem amanhã. No máximo 3 frases.',
+  msg:'Responda à última mensagem de Vilma na conversa.'};
+function compCtx(){const c=compCfg(),g=weekGoals();
+  const facts=S.perfil.filter(f=>f.status!=='descartado').map(f=>`- (${CAT[f.cat]||'Outros'}) ${f.text}`).join('\n');
+  const conv=S.conv.slice().sort((a,b)=>(a.at||'').localeCompare(b.at||'')).slice(-30).map(m=>`[${dShort(m.date)} ${at(m.at)}] ${m.who==='v'?'Vilma':'Companheira'}: ${m.text}`).join('\n');
+  return `${ctxText()}
+SOBRE A VILMA (escrito pela família): ${c.sobre||'não preenchido'}
+INTERESSES: ${c.interesses||'não preenchido'}
+ASSUNTOS A EVITAR OU TRATAR COM CUIDADO: ${c.evitar||'nenhum informado'}
+O QUE VOCÊ SABE (aprendido nas conversas e revisado pela família):
+${facts||'nada ainda'}
+METAS DA SEMANA (últimos 7 dias): atividades de estimulação ${g.cog} de 5; dias com atividade física ${g.fis} de 5; dias com convivência ${g.soc} de 7. Água hoje: ${g.agua} copo(s).
+CONVERSA RECENTE:
+${conv||'(ainda não conversaram)'}`}
+function parseActs(text){const acts=[];let m;const re=/\[(AVISAR|RECADO|LEMBRAR|CONVITE):([^\]]*)\]/g;
+  while((m=re.exec(text))){const [a,b]=m[2].split('|').map(s=>s.trim());
+    if(m[1]==='AVISAR')acts.push({t:'avisar',text:a});
+    else if(m[1]==='RECADO'&&b)acts.push({t:'recado',to:a,text:b,state:'pendente'});
+    else if(m[1]==='LEMBRAR')acts.push({t:'lembrar',cat:CAT[(a||'').toLowerCase()]?a.toLowerCase():'outro',text:b||a});
+    else if(m[1]==='CONVITE'&&['jogos','memorias','dia'].includes((a||'').toLowerCase()))acts.push({t:'convite',a:a.toLowerCase()})}
+  return{clean:text.replace(re,'').replace(/\n{2,}/g,'\n').trim(),acts}}
+let convBusy=false;
+async function compReply(kind,id){
+  if(!sample){if(kind==='msg')await addDoc('conv',stamp({who:'c',text:'Não consigo responder agora neste aparelho. Verifique a internet e tente de novo.',date:today(),kind:'erro'}));return}
+  convBusy=true;schedule();
+  try{const {text}=await sample(`${COMP}\n\n${compCtx()}\n\nAGORA: ${COMP_TASK[kind]}`,{cache:false,modelTier:'quick'});
+    const {clean,acts}=parseActs(text);if(!clean)return;
+    for(const a of acts){if(a.t==='avisar')raise('conversa','Na conversa com a Companheira: '+a.text);
+      if(a.t==='lembrar'&&a.text&&!S.perfil.some(f=>f.text===a.text))addDoc('perfil',stamp({cat:a.cat,text:a.text.slice(0,400),src:'conversa',status:'novo'}))}
+    const d=stamp({who:'c',text:clean,date:today(),kind:id?'inicio':'msg',acts:acts.filter(a=>a.t==='recado'||a.t==='convite')});
+    if(id)await setDoc('conv/'+id,{...d,per:kind});else await addDoc('conv',d);
+  }catch(e){if(kind==='msg')toast(aiErr(e))}
+  finally{convBusy=false;schedule()}}
+async function convSend(text){text=String(text||'').trim();if(!text||convBusy)return;stopMic();
+  const ok=await addDoc('conv',stamp({who:'v',text:text.slice(0,2000),date:today(),kind:'msg'}));if(!ok)return;
+  const i=$('#cvin');if(i)i.value='';dayField(today(),{soc:true});await compReply('msg')}
+// a Companheira puxa conversa nos horários combinados (o servidor também faz isso e manda notificação)
+const tried=new Set();
+async function proactive(){if(me?.role!=='vilma'||!db||!sample||!canWrite||!loaded.has('conv')||!loaded.has('cfg')||convBusy)return;const c=compCfg();if(!c.ativa)return;
+  const td=today(),n=nowMin();
+  for(let i=COMP_PER.length-1;i>=0;i--){const [k]=COMP_PER[i],t=c[k];if(!/^\d\d:\d\d$/.test(t||'')||n<tMin(t)||n>tMin(t)+180)continue;
+    const id=`ini_${td}_${k}`;if(tried.has(id)||S.conv.some(m=>m.id===id))return;tried.add(id);
+    try{if((await db.doc('conv/'+id).get()).exists)return}catch(e){return}
+    await compReply(k,id);return}}
+setInterval(()=>{if(['inicio','conversa'].includes(route()))proactive()},60000);
+function lastComp(){return S.conv.filter(m=>m.who==='c').sort((a,b)=>(b.at||'').localeCompare(a.at||''))[0]}
+const bubble=(m,acts=true)=>`<div class="bub ${m.who==='v'?'v':'c'}"><div>${esc(m.text)}</div>${acts?(m.acts||[]).map((a,i)=>a.t==='recado'?(a.state==='pendente'?`<div class="bact"><p>Mandar para <b>${esc(a.to)}</b>: “${esc(a.text)}”?</p><div class="row"><button class="pri" data-a="cv_rec" data-id="${esc(m.id)}" data-i="${i}" data-ok="1">Sim, enviar</button><button data-a="cv_rec" data-id="${esc(m.id)}" data-i="${i}" data-ok="0">Não enviar</button></div></div>`:`<div class="bact small">${a.state==='enviado'?'Recado enviado para '+esc(a.to)+'.':'Recado não enviado.'}</div>`)
+   :a.t==='convite'?`<div class="bact"><button class="pri" data-a="${a.a==='jogos'?'c_games':a.a==='memorias'?'c_mems':'c_day'}">${a.a==='jogos'?'Vamos jogar':a.a==='memorias'?'Vamos relembrar':'Como é o meu dia'}</button></div>`:'').join(''):''}<div class="bmeta">${m.who==='v'?esc(m.by==='Vilma'?'Você':m.by||'Você'):'Companheira'} · ${esc(dShort(m.date))} ${esc(at(m.at))}</div></div>`;
+VIEWS.conversa=()=>{const ms=S.conv.slice().sort((a,b)=>(a.at||'').localeCompare(b.at||'')).slice(-40);
+  return `<main><div class="wrap"><section class="card"><div class="row"><h1 style="margin:0">Conversa com a Companheira</h1><a class="sp" href="#inicio" style="font-weight:700">Voltar ao início</a></div>
+  <div class="cvlist" id="cvlist">${ms.length?ms.map(m=>bubble(m)).join(''):`<div class="bub c"><div>Olá, Vilma! Eu sou a sua Companheira. Pode falar comigo quando quiser.</div></div>`}${convBusy?'<div class="bub c"><div>…</div></div>':''}</div>
+  <div class="cin"><textarea id="cvin" placeholder="Fale ou escreva aqui"></textarea><div class="cch">${dict?`<button class="vbig sun" data-a="cv_mic" id="cvmic">Falar</button>`:''}<button class="vbig pri" data-a="cv_send">Enviar</button></div></div>
+  <div class="row" style="margin-top:10px">${['Estou bem','Como é o meu dia?','Vamos jogar','Quero mandar um recado'].map(q=>`<button data-a="cv_q" data-q="${esc(q)}">${esc(q)}</button>`).join('')}<button data-a="cv_again">Ouvir de novo</button></div>
+  </section></div></main>`};
+function afterConv(){const l=$('#cvlist');if(l)l.scrollTop=l.scrollHeight;const m=lastComp();if(m&&me?.role==='vilma'&&ls.get('spoke','')!==m.id&&Date.now()-Date.parse(m.at||0)<6*3600e3){ls.set('spoke',m.id);say(m.text)}}
+// --- visão da família
+VIEWS.companheira=()=>{const c=compCfg(),g=weekGoals(),ins=S.insights.slice().sort((a,b)=>b.id.localeCompare(a.id))[0];
+  const groups=Object.entries(CAT).map(([k,n])=>{const fs=S.perfil.filter(f=>(f.cat||'outro')===k&&f.status!=='descartado');return fs.length?`<h3>${n}</h3><div class="list">${fs.map(f=>`<div class="row"><span>${esc(f.text)} ${f.status==='novo'?'<span class="tag now">Novo</span>':''}<br><span class="small mut">${f.src==='conversa'?'Contado pela Vilma':'Pela família'} · ${esc(dShort((f.at||'').slice(0,10)||today()))}</span></span><span class="sp row">${f.status==='novo'?`<button data-a="pf_ok" data-id="${esc(f.id)}">Confirmar</button>`:''}<button data-a="pf_edit" data-id="${esc(f.id)}">Corrigir</button><button data-a="pf_no" data-id="${esc(f.id)}">Descartar</button></span></div>`).join('')}</div>`:''}).join('');
+  const conv=S.conv.slice().sort((a,b)=>(a.at||'').localeCompare(b.at||'')).slice(-30);
+  const bar=(v,t)=>`<div style="height:8px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden"><div style="width:${Math.min(100,Math.round(v/t*100))}%;height:100%;background:var(--teal)"></div></div>`;
+  return `<main><div class="wrap"><h1>Companheira da Vilma</h1><p class="mut">Uma acompanhante de IA a serviço da missão do plano: conversa com a Vilma por voz e texto, puxa conversa nos horários combinados, convida para atividades que ajudam nas metas, aprende a história dela e avisa a família quando algo preocupa. Nunca mexe com dinheiro nem decide sobre remédios.</p>
+  <div class="grid">
+  <section class="card"><h2>Esta semana</h2><div><b>Atividades de estimulação: ${g.cog} de 5</b>${bar(g.cog,5)}</div><div style="margin-top:10px"><b>Dias com atividade física: ${g.fis} de 5</b>${bar(g.fis,5)}</div><div style="margin-top:10px"><b>Dias com convivência: ${g.soc} de 7</b>${bar(g.soc,7)}</div><p>Mensagens da Vilma para a Companheira: <b>${g.conversas}</b></p>
+   <h3>Resumo da semana</h3>${ins?`<p style="white-space:pre-line">${esc(ins.text)}</p><p class="small mut">Semana de ${esc(dShort(ins.id))} · ${esc(ins.by||'')}</p>`:'<p class="mut">Ainda não há resumo. O servidor gera um todo domingo às 18h.</p>'}<button data-a="cp_ins">Gerar resumo agora</button></section>
+  <section class="card"><h2>Como ela trabalha</h2><form data-form="compcfg" class="grid" style="grid-template-columns:1fr;gap:10px">
+   <label class="tog"><input type="checkbox" name="ativa" ${c.ativa?'checked':''}> Puxar conversa nos horários abaixo</label>
+   <div class="row">${COMP_PER.map(([k,n])=>`<label style="flex:1 1 130px">${n[0].toUpperCase()+n.slice(1)}<input type="time" name="${k}" value="${esc(c[k])}"></label>`).join('')}</div>
+   <label>Sobre a Vilma: jeito de ser, história, como gosta de ser tratada<textarea name="sobre" rows="3">${esc(c.sobre)}</textarea></label>
+   <label>Interesses: músicas, filmes, receitas, lugares, assuntos<textarea name="interesses" rows="2">${esc(c.interesses)}</textarea></label>
+   <label>Assuntos a evitar ou tratar com cuidado<textarea name="evitar" rows="2" placeholder="Ex.: perdas recentes, assuntos que a deixam ansiosa">${esc(c.evitar)}</textarea></label>
+   <label class="tog"><input type="checkbox" name="familiaVe" ${c.familiaVe?'checked':''}> A família pode ler as conversas (só marque se a Vilma concordar)</label>
+   <button class="pri" type="submit">Salvar</button></form></section>
+  <section class="card" style="grid-column:1/-1"><div class="row"><h2 style="margin:0">O que a Companheira sabe sobre a Vilma</h2><button class="sp" data-a="pf_edit">Adicionar</button></div><p class="small mut">O que a Vilma conta nas conversas entra como "Novo". Confirme, corrija ou descarte: só o que não foi descartado é usado.</p>${groups||'<p class="mut">Nada ainda.</p>'}</section>
+  <section class="card" style="grid-column:1/-1"><h2>Conversas</h2>${c.familiaVe?(conv.length?`<div class="cvlist fam">${conv.map(m=>bubble(m,false)).join('')}</div>`:'<p class="mut">Ainda não houve conversa.</p>'):'<p class="mut">Por privacidade, a família vê os avisos, os recados e o resumo semanal, mas não as conversas. Isso muda acima, se a Vilma concordar.</p>'}</section>
+  </div></div></main>`};
+async function weekInsight(){if(!sample){toast('A IA não está disponível neste aparelho.');return}
+  const d7=last(7),dm=byId(S.daily);toast('Preparando o resumo…');
+  const conv=S.conv.filter(m=>d7.includes(m.date)).sort((a,b)=>(a.at||'').localeCompare(b.at||'')).map(m=>`${m.who==='v'?'Vilma':'Companheira'}: ${m.text}`).join('\n').slice(-30000);
+  const reg=d7.map(d=>{const x=dm[d]||{};return `${dShort(d)}: humor ${x.humorV||x.humor||'-'}, cognitiva ${x.cog?'sim':'não'}, física ${x.fis?'sim':'não'}, convivência ${x.soc?'sim':'não'}, água ${x.agua||0}${x.obs?', obs: '+x.obs:''}`}).join('\n');
+  const atv=S.ativ.filter(a=>d7.includes(a.date)).map(a=>`${dShort(a.date)} ${a.kind}: ${a.title||''}${a.score!=null?' ('+a.score+')':''}`).join('\n');
+  try{const {text}=await sample(`Você escreve para os filhos de Vilma (86 anos) o resumo semanal da Companheira do Vilma 360, à luz do Plano de Qualidade de Vida (cognição, corpo, emoções e convivência, saúde, segurança). Português do Brasil, até 8 frases curtas, sem markdown. Diga: como ela esteve (ânimo, interesse), o que ela gostou ou contou de importante, pessoas que mencionou, sinais que merecem atenção (sem diagnóstico), e 2 sugestões práticas para a família na próxima semana. Preserve a privacidade: não copie falas longas. Use só os dados abaixo.\n\nREGISTROS DO DIA:\n${reg}\n\nATIVIDADES:\n${atv||'nenhuma'}\n\nCONVERSAS:\n${conv||'nenhuma'}`,{cache:false});
+    await setDoc('insights/'+d7[6],{text:text.trim(),by:'Gerado por '+(me?.name||'alguém'),at:new Date().toISOString()},'Resumo pronto')}catch(e){toast(aiErr(e))}}
+Object.assign(ACT,{
+  c_chat(){location.hash='conversa'},
+  cv_send(){convSend($('#cvin')?.value)},
+  cv_q(b){if(b.dataset.q==='Quero mandar um recado'){const i=$('#cvin');if(i){i.value='Quero mandar um recado para ';i.focus()}return}convSend(b.dataset.q)},
+  cv_again(){const m=lastComp();if(m)say(m.text)},
+  cv_mic(){if(!dict)return;if(dict.active()){dict.stop().catch(()=>{});return}hush();dict.start().catch(er=>toast(er.code==='not_granted'?'Microfone não permitido. Pode escrever.':'Não consegui ouvir agora. Pode escrever.'))},
+  async cv_rec(b){const m=S.conv.find(x=>x.id===b.dataset.id);if(!m)return;const acts=(m.acts||[]).map(a=>({...a}));const a=acts[+b.dataset.i];if(!a||a.state!=='pendente')return;
+    if(b.dataset.ok==='1'){a.state='enviado';await raise('mensagem',`Vilma pede para dizer a ${a.to}: “${a.text}”`)}else a.state='cancelado';
+    await updDoc('conv/'+m.id,{acts},a.state==='enviado'?'Recado enviado':'')},
+  pf_ok(b){updDoc('perfil/'+b.dataset.id,{status:'ok',revBy:me?.name||''},'Confirmado')},
+  pf_no(b){updDoc('perfil/'+b.dataset.id,{status:'descartado',revBy:me?.name||''},'Descartado')},
+  pf_edit(b){const f=S.perfil.find(x=>x.id===b?.dataset?.id)||{};form({title:f.id?'Corrigir':'O que a Companheira deve saber',fields:[{k:'cat',label:'Assunto',type:'select',value:f.cat||'pessoa',options:Object.entries(CAT)},{k:'text',label:'Informação',type:'textarea',value:f.text,req:true,ph:'Ex.: Gosta de ouvir Nelson Gonçalves depois do almoço'}],
+    submit:o=>f.id?updDoc('perfil/'+f.id,{...o,status:'ok',revBy:me?.name||''},'Corrigido'):addDoc('perfil',stamp({...o,src:'familia',status:'ok'}),'Guardado')})},
+  cp_ins:weekInsight,
+});
+document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form!=='compcfg')return;e.preventDefault();const o={ativa:f.ativa.checked,familiaVe:f.familiaVe.checked};
+  for(const k of ['manha','tarde','noite','sobre','interesses','evitar'])o[k]=f[k].value.trim();setDoc('cfg/companheira',o,'Companheira atualizada')});
+
 // --- vigia: avisa a família quando remédio ou atividade não foi feito
 async function watchdog(){if(!db||!canWrite||!loaded.has('doses')||!loaded.has('meds')||!loaded.has('events'))return;const td=today(),n=nowMin();
   const go=async(id,type,text)=>{if(watchdog.seen.has(id))return;watchdog.seen.add(id);try{const ex=await db.doc('alerts/'+id).get();if(!ex.exists)await db.doc('alerts/'+id).set(stamp({type,text,status:'aberto',date:td}))}catch(e){}};
@@ -761,7 +895,7 @@ setInterval(()=>{const n=S.alerts.filter(a=>a.status==='aberto').length;document
 Object.assign(ACT,{
   medflow(b){medFlow(b.dataset.k)},
   evdone(b){const td=today();updDoc('events/'+b.dataset.id,{['d_'+td]:{by:me?.name||'',at:new Date().toISOString()}},'Marcado como feito').then(()=>closeAlert('ev_'+b.dataset.id+'_'+td))},
-  c_chat(){chat('livre')},c_games:gamesMenu,c_mems:memMenu,
+  c_games:gamesMenu,c_mems:memMenu,
   c_day(){const t=dayText();coach({text:t,choices:[{label:'Obrigada',cls:'pri',fn:()=>{saveAtiv({kind:'orientacao',title:'Como é o meu dia'});closeCoach()}}]})},
   readrec(){say(recentRecados().map(r=>`Recado de ${r.by}: ${r.text}`).join('. '))},
   mute(){ls.set('mute',!ls.get('mute',false));hush();render()},
@@ -782,12 +916,13 @@ render();
   sub('vitals',db.collection('vitals'));sub('events',db.collection('events'));sub('week',db.collection('week'));sub('occ',db.collection('occ'));
   sub('shifts',db.collection('shifts').where('date','>=',d30));sub('exp',db.collection('exp'));sub('tasks',db.collection('tasks'));sub('people',db.collection('people'));
   sub('mem',db.collection('mem'));sub('recados',db.collection('recados').where('date','>=',ymd(addD(new Date(),-7))));sub('alerts',db.collection('alerts').where('status','==','aberto'));sub('cfg',db.collection('cfg'));sub('ativ',db.collection('ativ').where('date','>=',d60));
+  sub('conv',db.collection('conv').where('date','>=',ymd(addD(new Date(),-7))));sub('perfil',db.collection('perfil'));sub('insights',db.collection('insights'));
   if(!canWrite)setStatus('Você pode ver os dados, mas não alterar. Peça a quem administra o Vilma 360.',true);
   if(!me)setTimeout(()=>{if(!me&&!$('#modal').classList.contains('open'))chooseWho()},2500);
   try{assets=await claude.use('assets')}catch(e){}
   try{tts=await claude.use('tts')}catch(e){}
   try{sample=await claude.use('sample')}catch(e){}
-  try{dict=await claude.use('dictation');if(dict){dict.onFinal(({text})=>{const a=$('#cans');if(a)a.value=(a.value+text).replace(/^\s+/,'')});dict.onPartial(({text})=>{const a=$('#cans');if(a)a.placeholder=text||'Fale ou escreva aqui'});dict.onState(({state})=>{const b=$('#micb');if(b)b.textContent=state==='idle'?'Falar a resposta':'Ouvindo… toque para parar'})}}catch(e){}
+  try{dict=await claude.use('dictation');if(dict){dict.onFinal(({text})=>{const a=$('#coach.open #cans')||$('#cvin');if(a)a.value=(a.value+text).replace(/^\s+/,'')});dict.onPartial(({text})=>{const a=$('#coach.open #cans')||$('#cvin');if(a)a.placeholder=text||'Fale ou escreva aqui'});dict.onState(({state})=>{const b=$('#micb');if(b)b.textContent=state==='idle'?'Falar a resposta':'Ouvindo… toque para parar';const c=$('#cvmic');if(c)c.textContent=state==='idle'?'Falar':'Ouvindo… toque para parar'})}}catch(e){}
   render();
 })();
 }

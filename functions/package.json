@@ -2,8 +2,13 @@
   "name": "vilma360-functions",
   "private": true,
   "main": "index.js",
-  "engines": { "node": "22" },
-  "scripts": { "test": "node --test" },
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "persona": "node sync-persona.js"
+  },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
     "firebase-admin": "^14.6.0",

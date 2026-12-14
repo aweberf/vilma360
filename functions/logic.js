@@ -6,7 +6,7 @@ const dow = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return new 
 const ALT = {
   sos: 'Pedido de ajuda', dose_atrasada: 'Remédio não confirmado', duvida: 'Dúvida sobre remédio',
   recusa: 'Recusou o remédio', conferir: 'Tomou o remédio sem ninguém junto', ajuda_remedio: 'Não encontrou o remédio',
-  atividade: 'Atividade não realizada', conversa: 'Aviso da Companheira',
+  atividade: 'Atividade não realizada', conversa: 'Aviso da Companheira', mensagem: 'Recado da Vilma',
 };
 
 // Data e hora atuais em São Paulo

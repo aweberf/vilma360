@@ -5,6 +5,8 @@
 // - telegram: webhook do bot (vincular conta e marcar aviso como resolvido)
 // - companheira: conversa e quiz da Companheira, via Claude API
 // - saude: recebe medições do app Android (Health Connect)
+// - iniciativa: a Companheira puxa conversa com a Vilma (manhã, tarde, noite) e manda notificação
+// - resumoSemanal: domingo 18h, resumo da semana da Companheira para os filhos
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
@@ -15,6 +17,8 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 const crypto = require('node:crypto');
 const { late, eventsOn, slots, spNow, alertText, ALT } = require('./logic');
+const { COMP, COMP_TASK } = require('./persona');
+const C = require('./comp');
 
 initializeApp();
 const db = getFirestore();
@@ -153,6 +157,20 @@ exports.telegram = onRequest({ region: REGION, secrets: [TELEGRAM_TOKEN, TELEGRA
 });
 
 // ---------- Companheira (Claude API) ----------
+async function askClaude(messages, maxTokens = 4000) {
+  const Anthropic = require('@anthropic-ai/sdk').default;
+  const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
+  const r = await client.beta.messages.create({
+    model: CLAUDE_MODEL.value(),
+    max_tokens: maxTokens,
+    output_config: { effort: 'low' },
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    messages: typeof messages === 'string' ? [{ role: 'user', content: messages }] : messages,
+  });
+  if (r.stop_reason === 'refusal') return { refused: true, text: '' };
+  return { text: r.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim(), truncated: r.stop_reason === 'max_tokens' };
+}
 const DAILY_LIMIT = 300;
 exports.companheira = onCall({ region: REGION, secrets: [ANTHROPIC_API_KEY], timeoutSeconds: 120 }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Entre na sua conta.');
@@ -171,20 +189,11 @@ exports.companheira = onCall({ region: REGION, secrets: [ANTHROPIC_API_KEY], tim
   await uref.set({ n: FieldValue.increment(1), uid: req.auth.uid, date: day }, { merge: true });
 
   const Anthropic = require('@anthropic-ai/sdk').default;
-  const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
   try {
-    const r = await client.beta.messages.create({
-      model: CLAUDE_MODEL.value(),
-      max_tokens: 4000,
-      output_config: { effort: 'low' },
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      messages,
-    });
-    if (r.stop_reason === 'refusal') throw new HttpsError('failed-precondition', 'refused');
-    const text = r.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
-    if (!text) throw new HttpsError('internal', 'empty');
-    return { text, truncated: r.stop_reason === 'max_tokens' };
+    const r = await askClaude(messages);
+    if (r.refused) throw new HttpsError('failed-precondition', 'refused');
+    if (!r.text) throw new HttpsError('internal', 'empty');
+    return { text: r.text, truncated: r.truncated };
   } catch (e) {
     if (e instanceof HttpsError) throw e;
     if (e instanceof Anthropic.RateLimitError) throw new HttpsError('resource-exhausted', 'rate_limited');
@@ -214,4 +223,59 @@ exports.saude = onRequest({ region: REGION }, async (req, res) => {
   if (n) await batch.commit();
   await dev.docs[0].ref.update({ lastSync: new Date().toISOString(), lastCount: n });
   res.json({ saved: n });
+});
+
+// ---------- Companheira proativa ----------
+const since = (col, field, date) => db.collection(col).where(field, '>=', date).get().then((q) => q.docs.map((d) => ({ ...d.data(), id: d.id })));
+async function compData(now) {
+  const d7 = C.addDays(now.date, -7);
+  const [cfg, week, events, meds, doses, recados, people, mem, perfil, conv, daily, ativ] = await Promise.all([
+    db.doc('cfg/companheira').get().then((x) => x.data() || {}), list('week'), list('events'), list('meds'),
+    since('doses', 'date', now.date), since('recados', 'date', C.addDays(now.date, -3)), list('people'), list('mem'), list('perfil'),
+    since('conv', 'date', d7), since('daily', 'date', d7), since('ativ', 'date', d7)]);
+  daily.forEach((x) => { x.id = x.id || x.date; });
+  return { cfg, week, events, meds, doses, recados, people, mem, perfil, conv, daily, ativ };
+}
+async function pushToRoles(roles, title, body, hash) {
+  const uids = (await db.collection('members').get()).docs.filter((d) => roles.includes(d.data().role)).map((d) => d.id);
+  const tokens = [];
+  for (const uid of uids) { const t = await db.doc('tokens/' + uid).get(); if (t.exists) tokens.push(...(t.data().tokens || [])); }
+  if (!tokens.length) return 0;
+  await getMessaging().sendEachForMulticast({ tokens, notification: { title, body }, webpush: { fcmOptions: { link: (APP_URL.value() || '') + '#' + hash } } });
+  return tokens.length;
+}
+exports.iniciativa = onSchedule({ schedule: 'every 10 minutes', timeZone: TZ, region: REGION, secrets: [ANTHROPIC_API_KEY] }, async () => {
+  const now = spNow();
+  const cfg = (await db.doc('cfg/companheira').get()).data() || {};
+  const k = C.dueSlot(cfg, now);
+  if (!k) return;
+  const ref = db.doc(`conv/ini_${now.date}_${k}`);
+  if ((await ref.get()).exists) return; // o app da Vilma já puxou a conversa
+  const data = await compData(now);
+  const r = await askClaude(`${COMP}\n\n${C.buildCtx(data, now)}\n\nAGORA: ${COMP_TASK[k]}`, 1500);
+  if (r.refused || !r.text) { logger.warn('iniciativa sem texto', k); return; }
+  const { clean, acts } = C.parseActs(r.text);
+  try {
+    await ref.create({ who: 'c', text: clean, date: now.date, kind: 'inicio', per: k, acts: acts.filter((a) => a.t === 'recado' || a.t === 'convite'), by: 'Companheira', at: new Date().toISOString() });
+  } catch (e) { if (e.code === 6) return; throw e; }
+  for (const a of acts) {
+    if (a.t === 'avisar') await db.collection('alerts').add(stamp({ type: 'conversa', text: 'Na conversa com a Companheira: ' + a.text, status: 'aberto', date: now.date }));
+    if (a.t === 'lembrar' && a.text) await db.collection('perfil').add(stamp({ cat: a.cat, text: a.text.slice(0, 400), src: 'conversa', status: 'novo' }));
+  }
+  const n = await pushToRoles(['vilma'], 'Sua Companheira', clean.split(/(?<=[.!?])\s/)[0].slice(0, 140), 'conversa');
+  logger.info('iniciativa', k, 'push', n);
+});
+
+// ---------- resumo semanal da Companheira ----------
+exports.resumoSemanal = onSchedule({ schedule: '0 18 * * 0', timeZone: TZ, region: REGION, secrets: [ANTHROPIC_API_KEY, TELEGRAM_TOKEN] }, async () => {
+  const now = spNow();
+  const d7 = C.addDays(now.date, -7);
+  const [daily, ativ, conv] = await Promise.all([since('daily', 'date', d7), since('ativ', 'date', d7), since('conv', 'date', d7)]);
+  daily.forEach((x) => { x.id = x.id || x.date; });
+  const r = await askClaude(C.weekPrompt({ daily, ativ, conv, today: now.date }), 2000);
+  if (r.refused || !r.text) { logger.warn('resumo semanal sem texto'); return; }
+  const id = C.addDays(now.date, -6);
+  await db.doc('insights/' + id).set({ text: r.text, by: 'Vilma 360 (servidor)', at: new Date().toISOString() });
+  const { chats } = await familyTargets();
+  for (const c of chats) await tgSend(c, `Vilma 360: resumo da semana da Companheira\n\n${r.text}`);
 });

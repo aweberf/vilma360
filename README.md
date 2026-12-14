@@ -72,3 +72,7 @@ Pré-requisitos: conta Google, Node 22 e `npm i -g firebase-tools`.
 
 - O app **não substitui** o SAMU (192), o botão de emergência com detecção de queda nem a orientação médica. A Companheira não dá conselhos médicos e nunca orienta tomar ou repetir remédios.
 - São dados de saúde: convide só quem precisa e revogue acessos que não forem mais usados.
+
+## Companheira proativa
+
+Depois do deploy, abra **Painel da família > Companheira** e preencha os horários, o campo "Sobre a Vilma", os interesses e os assuntos a evitar. No celular da Vilma, entre com a conta dela e ative as notificações em **Pessoas e aparelhos**. Assim ela recebe a mensagem da Companheira de manhã, à tarde e à noite. O resumo semanal chega aos filhos pelo Telegram, todo domingo às 18h. Os detalhes estão em `docs/companheira.md`.
