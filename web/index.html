@@ -263,7 +263,7 @@ function kpis(){
 let pending=false,raf=0;
 function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const a=document.activeElement;if(a&&a.closest&&a.closest('#app')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','radio','file','button'].includes(a.type)){pending=true;return}render()})}
 document.addEventListener('focusout',()=>{if(pending){pending=false;setTimeout(schedule,50)}});
-const VIEWS={};const PAINEL=[['painel','Resumo'],['remedios','Remédios'],['dieta','Alimentação'],['rotina','Rotina'],['saude','Saúde'],['agenda','Agenda'],['escala','Agenda de apoio'],['contatos','Pessoas e contatos'],['historico','Histórico'],['limites','Limites e alertas'],['financas','Finanças'],['atividades','Atividades da Vilma'],['companheira','Companheira'],['memorias','Memórias'],['plano','Plano'],['ajustes','Aparelhos']];
+const VIEWS={};const PAINEL=[['painel','Resumo'],['remedios','Remédios'],['dieta','Alimentação'],['rotina','Rotina'],['saude','Saúde'],['agenda','Agenda'],['escala','Agenda de apoio'],['contatos','Pessoas e contatos'],['historico','Histórico'],['limites','Limites e alertas'],['financas','Finanças'],['atividades','Atividades da Vilma'],['companheira','Mimo'],['memorias','Memórias'],['plano','Plano'],['ajustes','Aparelhos']];
 function route(){const h=location.hash.slice(1);if(VIEWS[h])return h;return me?.role==='vilma'?'inicio':me?.role==='cuidadora'?'cuidado':me?.view||'inicio'}
 function render(){
   const r=route();const inP=PAINEL.some(p=>p[0]===r)||r==='ficha';
@@ -277,7 +277,7 @@ function render(){
   if(r==='painel'||r==='saude')drawCharts();
   const pl=$('#plat');pl.hidden=r!=='ajustes';if(r==='ajustes'&&!pl.dataset.done&&window.V360){pl.dataset.done=1;window.V360.renderSettings(pl)}
 }
-const ALT={sos:'Pedido de ajuda',dose_atrasada:'Remédio não confirmado',duvida:'Dúvida sobre remédio',recusa:'Recusou o remédio',conferir:'Tomou o remédio sem ninguém junto',ajuda_remedio:'Não encontrou o remédio',atividade:'Atividade não realizada',conversa:'Aviso da Companheira',mensagem:'Recado da Vilma',compra:'Hora de comprar',sensor:'Medição fora do limite'};
+const ALT={sos:'Pedido de ajuda',dose_atrasada:'Remédio não confirmado',duvida:'Dúvida sobre remédio',recusa:'Recusou o remédio',conferir:'Tomou o remédio sem ninguém junto',ajuda_remedio:'Não encontrou o remédio',atividade:'Atividade não realizada',conversa:'Aviso do Mimo',mensagem:'Recado da Vilma',compra:'Hora de comprar',sensor:'Medição fora do limite'};
 const RED=['sos','duvida','ajuda_remedio','conversa','sensor'];
 const alertBanner=()=>S.alerts.filter(a=>a.status==='aberto').sort((a,b)=>(b.at||'').localeCompare(a.at||'')).map(a=>{const t=a.type||'sos';return `<div class="alert ${RED.includes(t)?'':'warn'}" role="alert"><div><b style="font-size:1.15rem">${esc(ALT[t]||t)}</b> · ${esc(dShort(a.date||today()))} ${esc(at(a.at))}<div>${esc(a.text||(t==='sos'?'Enviado por '+(a.by||'')+'. Em emergência ligue SAMU 192.':''))}</div></div><button class="sp" data-a="alertok" data-id="${esc(a.id)}">Resolvido</button></div>`}).join('');
 const contacts=()=>{const p=S.people.filter(p=>p.phone&&p.role!=='vilma');return p.length?p.map(p=>`<div class="row" style="padding:8px 0"><b>${esc(p.name)}</b><span class="mut">${esc(ROLES[p.role]||'')}</span><a class="sp" href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}" style="font-weight:700;font-size:1.2rem">${esc(p.phone)}</a></div>`).join(''):`<p class="mut">Telefones da família ainda não cadastrados. Cadastre em Painel, Pessoas e aparelhos.</p>`};
@@ -303,7 +303,7 @@ VIEWS.inicio=()=>{
   return `<section class="vhero"><div class="wrap"><div><div class="vday">${DIAS[d.getDay()]}</div><div class="vdate">${dLong(d)}</div></div><div><div class="vclock" data-clock>${hm(d)}</div><span class="vper" data-per>${per(d.getHours())}</span></div></div></section>
   <main><div class="wrap grid">
    <section class="card">${medHtml}</section>
-   <section class="card"><h2>Sua companheira</h2>${(()=>{const m=lastComp();return m&&Date.now()-Date.parse(m.at||0)<12*3600e3?`<div class="bub c" style="max-width:100%;margin-bottom:12px"><div>${esc(m.text)}</div></div>`:'<p>Vamos conversar, jogar ou relembrar histórias?</p>'})()}<button class="vbig pri" data-a="c_chat">Conversar com a Companheira</button><div class="tiles" style="margin-top:12px">
+   <section class="card"><h2>Mimo</h2>${(()=>{const m=lastComp();return m&&Date.now()-Date.parse(m.at||0)<12*3600e3?`<div class="bub c" style="max-width:100%;margin-bottom:12px"><div>${esc(m.text)}</div></div>`:'<p>Vamos conversar, jogar ou relembrar histórias?</p>'})()}<button class="vbig pri" data-a="c_chat">Conversar com o Mimo</button><div class="tiles" style="margin-top:12px">
      <button class="tile" data-a="c_games">Jogos e exercícios</button><button class="tile" data-a="c_mems">Relembrar histórias</button><button class="tile" data-a="c_day">Como é o meu dia</button></div></section>
    <section class="card"><h2>Hoje</h2>${presentTxt()?`<p style="font-size:1.3rem">Com você agora: <b>${esc(presentTxt())}</b></p>`:''}
      <div class="list"><div><b>Manhã</b><br>${esc(w.m||'Livre')}</div><div><b>Tarde</b><br>${esc(w.t||'Livre')}</div><div><b>Noite</b><br>${esc(w.n||'Livre')}</div></div>
@@ -467,7 +467,7 @@ VIEWS.financas=()=>{
 
 // --- Memórias
 VIEWS.memorias=()=>`<main><div class="wrap"><div class="row"><h1 style="margin:0">Memórias da Vilma</h1><button class="pri sp" data-a="mem">Adicionar memória</button></div>${memReview()}
-  <p class="mut" style="max-width:75ch">Biblioteca de fotos, histórias, receitas e lembranças, alimentada por filhos e netos (IE03.05). A Companheira usa estes dados para conversar, fazer perguntas e dar dicas. Quanto mais detalhes (quem aparece, onde, quando, uma dica), melhores as conversas. Ela só usa o que está aqui e não inventa fatos.</p>
+  <p class="mut" style="max-width:75ch">Biblioteca de fotos, histórias, receitas e lembranças, alimentada por filhos e netos (IE03.05). O Mimo usa estes dados para conversar, fazer perguntas e dar dicas. Quanto mais detalhes (quem aparece, onde, quando, uma dica), melhores as conversas. Ela só usa o que está aqui e não inventa fatos.</p>
   <div class="grid">${S.mem.length?[...S.mem].sort((a,b)=>(b.at||'').localeCompare(a.at||'')).map(m=>`<section class="card">${mediaHtml(m)}<div class="row" style="margin-top:.6em"><span class="tag">${esc(MKIND[m.kind]||'Lembrança')}</span>${m.status==='pendente'?'<span class="tag now">Aguardando revisão</span>':''}${m.when?`<span class="mut small">${esc(m.when)}</span>`:''}</div><h3 style="margin-top:.4em">${esc(m.title)}</h3>${m.people?`<p class="small"><b>Quem:</b> ${esc(m.people)}</p>`:''}${m.place?`<p class="small"><b>Onde:</b> ${esc(m.place)}</p>`:''}<p>${esc(m.text||'')}</p>${m.hint?`<p class="small mut">Dica: ${esc(m.hint)}</p>`:''}
    ${(m.narr||[]).length?`<details><summary>O que a Vilma contou (${m.narr.length})</summary>${m.narr.map(x=>`<p><span class="small mut">${esc(dShort(x.date))}</span><br>${esc(x.text)}</p>`).join('')}</details>`:''}
    <p class="small mut">Enviado por ${esc(m.by)}${m.revBy?' · revisado por '+esc(m.revBy):''}</p>${isAdmin()?`<div class="row"><button data-a="mem" data-id="${esc(m.id)}">Revisar e editar</button><button data-a="del" data-p="mem/${esc(m.id)}">Apagar</button></div>`:''}</section>`).join(''):'<div class="empty">Nenhuma memória ainda. Que tal começar com uma foto antiga da família, dizendo quem aparece nela?</div>'}</div></div></main>`;
@@ -477,10 +477,10 @@ VIEWS.atividades=()=>{
   const a=[...S.ativ].sort((x,y)=>(y.at||'').localeCompare(x.at||''));const d7=ymd(addD(new Date(),-6));const w=a.filter(x=>x.date>=d7);
   const q=w.filter(x=>x.total);const pct=q.length?Math.round(q.reduce((s,x)=>s+x.score,0)/q.reduce((s,x)=>s+x.total,0)*100):null;
   const kinds={};for(const x of a.filter(x=>x.total))(kinds[x.kind]=kinds[x.kind]||[]).push(x);
-  return `<main><div class="wrap">${alertBanner()}<h1>Atividades com a Companheira</h1>
+  return `<main><div class="wrap">${alertBanner()}<h1>Atividades com o Mimo</h1>
   <div class="kpis"><div class="kpi"><span class="small mut">Sessões em 7 dias</span><b>${w.length}</b></div><div class="kpi"><span class="small mut">Exercícios cognitivos</span><b>${w.filter(x=>x.kind!=='conversa').length}</b><span class="small">meta do plano: 5 por semana</span></div><div class="kpi"><span class="small mut">Acertos nos jogos</span><b>${pct==null?'—':pct+'%'}</b></div><div class="kpi"><span class="small mut">Dicas usadas</span><b>${w.reduce((s,x)=>s+(x.hints||0),0)}</b></div></div>
   <section class="card"><h2>Evolução por atividade</h2>${Object.keys(kinds).length?Object.entries(kinds).map(([k,l])=>`<div style="margin-bottom:10px"><b>${esc(AKIND[k]||k)}</b><div class="row small" style="gap:4px;align-items:flex-end;height:50px">${l.slice(0,20).reverse().map(x=>`<span title="${esc(dShort(x.date)+': '+x.score+'/'+x.total)}" style="width:14px;background:var(--teal);border-radius:3px;height:${Math.max(4,x.score/x.total*48)}px;display:inline-block"></span>`).join('')}</div></div>`).join(''):'<p class="mut">Nenhum jogo feito ainda.</p>'}<p class="small mut">Acompanhamento de uso, não é avaliação clínica. A evolução cognitiva é avaliada pelos profissionais.</p></section>
-  <section class="card" style="margin-top:18px"><h2>Histórico</h2>${a.length?`<div class="list">${a.slice(0,40).map(x=>`<div><div class="row"><b>${esc(dShort(x.date))} ${esc(at(x.at))}</b><span class="tag">${esc(AKIND[x.kind]||x.kind)}</span><span>${esc(x.title||'')}</span>${x.total?`<span class="sp"><b>${esc(x.score)}</b> de ${esc(x.total)}${x.hints?' · '+esc(x.hints)+' dica(s)':''}</span>`:''}</div>${x.dur?`<div class="small mut">${Math.max(1,Math.round(x.dur/60))} min</div>`:''}${(x.transcript||[]).length?`<details><summary>Ver conversa</summary>${x.transcript.map(t=>`<p><b>${t.r==='a'?'Companheira':'Vilma'}:</b> ${esc(String(t.c).replace(/^Vilma: /,''))}</p>`).join('')}</details>`:''}</div>`).join('')}</div>`:'<div class="empty">Nenhuma atividade ainda. Na tela da Vilma, toque em "Sua companheira".</div>'}</section>
+  <section class="card" style="margin-top:18px"><h2>Histórico</h2>${a.length?`<div class="list">${a.slice(0,40).map(x=>`<div><div class="row"><b>${esc(dShort(x.date))} ${esc(at(x.at))}</b><span class="tag">${esc(AKIND[x.kind]||x.kind)}</span><span>${esc(x.title||'')}</span>${x.total?`<span class="sp"><b>${esc(x.score)}</b> de ${esc(x.total)}${x.hints?' · '+esc(x.hints)+' dica(s)':''}</span>`:''}</div>${x.dur?`<div class="small mut">${Math.max(1,Math.round(x.dur/60))} min</div>`:''}${(x.transcript||[]).length?`<details><summary>Ver conversa</summary>${x.transcript.map(t=>`<p><b>${t.r==='a'?'Mimo':'Vilma'}:</b> ${esc(String(t.c).replace(/^Vilma: /,''))}</p>`).join('')}</details>`:''}</div>`).join('')}</div>`:'<div class="empty">Nenhuma atividade ainda. Na tela da Vilma, toque em "Sua companheira".</div>'}</section>
   </div></main>`;
 };
 
@@ -613,7 +613,7 @@ async function importFile(file){
 setInterval(()=>{const d=new Date();document.querySelectorAll('[data-clock]').forEach(e=>e.textContent=hm(d));document.querySelectorAll('[data-per]').forEach(e=>e.textContent=per(d.getHours()));if(d.getSeconds()<20&&d.getMinutes()%5===0)schedule()},20000);
 setInterval(()=>{if(route()==='tv'||route()==='inicio')schedule()},60000);
 
-// ---------- Companheira: voz, conversa, jogos ----------
+// ---------- Mimo: voz, conversa, jogos ----------
 const MKIND={foto:'Foto',historia:'História',receita:'Receita',lugar:'Lugar',pessoa:'Pessoa',musica:'Música',viagem:'Viagem'};
 const AKIND={proverbios:'Provérbios',contas:'Contas do dia a dia',lista:'Lista de compras (memória)',quem:'Quem é?',quizia:'Quiz das memórias',categorias:'Diga palavras',orientacao:'Como é o meu dia',reminiscencia:'Conversa sobre memória',conversa:'Conversa livre'};
 const PROV=[['Quem espera','sempre alcança'],['Água mole em pedra dura','tanto bate até que fura'],['Mais vale um pássaro na mão','do que dois voando'],['Quem não tem cão','caça com gato'],['Deus ajuda','quem cedo madruga'],['De grão em grão','a galinha enche o papo'],['Cada macaco','no seu galho'],['Em boca fechada','não entra mosca'],['Quem semeia vento','colhe tempestade'],['A pressa','é inimiga da perfeição'],['Filho de peixe','peixinho é'],['Diga-me com quem andas','e eu te direi quem és'],['Cão que ladra','não morde'],['Antes tarde','do que nunca'],['O seguro','morreu de velho'],['Pau que nasce torto','nunca se endireita'],['Casa de ferreiro','espeto de pau'],['Quem ri por último','ri melhor'],['Gato escaldado','tem medo de água fria'],['Quem canta','seus males espanta']];
@@ -622,9 +622,11 @@ const CATS=['frutas','cores','animais','nomes de mulher','cidades do Brasil','co
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let tts=null,dict=null,sample=null,C=null;
+const MIMO_VOZES=[['rounded','Voz 1'],['glassy','Voz 2'],['buttery','Voz 3'],['airy','Voz 4']];
+const mimoVoz=()=>{try{return cfg('companheira')?.voz||'rounded'}catch(e){return 'rounded'}};
 function say(text){if(ls.get('mute',false)||!text)return;const r=ls.get('rate',0.9);
-  if(tts){tts.speak(String(text).slice(0,1900),{language:'pt-BR',rate:r}).catch(()=>{});return}
-  try{if(window.speechSynthesis&&window.SpeechSynthesisUtterance){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text));u.lang='pt-BR';u.rate=r;speechSynthesis.speak(u)}}catch(e){}}
+  if(tts){tts.speak(String(text).slice(0,1900),{language:'pt-BR',rate:r,voice:mimoVoz()}).catch(()=>{});return}
+  try{if(window.speechSynthesis&&window.SpeechSynthesisUtterance){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text));u.lang='pt-BR';u.rate=r;const mv=speechSynthesis.getVoices().filter(v=>/^pt/i.test(v.lang)).find(v=>/male|mascul|antonio|antônio|daniel|ricardo|felipe|f[aá]bio|thiago|henrique|paulo/i.test(v.name)&&!/female|feminin/i.test(v.name));if(mv)u.voice=mv;speechSynthesis.speak(u)}}catch(e){}}
 function hush(){try{tts&&tts.stop().catch(()=>{})}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
 function stopMic(){try{dict&&dict.active()&&dict.stop().catch(()=>{})}catch(e){}}
 function coach(s){C=s;const o=$('#coach');
@@ -653,7 +655,7 @@ function medFlow(key){
   const save=async extra=>{try{const ex=await db.doc('doses/'+key).get();if(ex.exists){coach({text:`Este remédio já estava marcado como tomado às ${at(ex.data().at)}. Não tome de novo.`,choices:[{label:'Entendi',cls:'pri',fn:closeCoach}]});return false}}catch(e){}
     const ok=await setDoc('doses/'+key,stamp({date:today(),medId:s.m.id,time:s.t,status:'tomado',...extra}));if(ok)closeAlert('late_'+key);return ok};
   const thanks=t=>coach({text:t,choices:[{label:'Ok',cls:'pri',fn:closeCoach}]});
-  const witness=()=>{const here=presentNow().flatMap(a=>a.pids||[]);const ppl=S.people.filter(p=>p.role!=='vilma'&&USERS.includes(p.role)).sort((a,b)=>here.includes(b.id)-here.includes(a.id)).slice(0,8);coach({text:'Tem alguém aí com você agora?',choices:[{label:'Sim, tem alguém',cls:'pri',fn:()=>coach({text:'Peça para a pessoa tocar no nome dela, para confirmar que você tomou.',choices:[...ppl.map(p=>({label:p.name,fn:async()=>{if(await save({witness:p.name,selfReport:true}))thanks(`Obrigada, ${p.name}! Remédio registrado.`)}})),{label:'Outra pessoa',fn:async()=>{if(await save({witness:'outra pessoa',selfReport:true}))thanks('Obrigada! Remédio registrado.')}}]})},
+  const witness=()=>{const here=presentNow().flatMap(a=>a.pids||[]);const ppl=S.people.filter(p=>p.role!=='vilma'&&USERS.includes(p.role)).sort((a,b)=>here.includes(b.id)-here.includes(a.id)).slice(0,8);coach({text:'Tem alguém aí com você agora?',choices:[{label:'Sim, tem alguém',cls:'pri',fn:()=>coach({text:'Peça para a pessoa tocar no nome dela, para confirmar que você tomou.',choices:[...ppl.map(p=>({label:p.name,fn:async()=>{if(await save({witness:p.name,selfReport:true}))thanks(`Obrigado, ${p.name}! Remédio registrado.`)}})),{label:'Outra pessoa',fn:async()=>{if(await save({witness:'outra pessoa',selfReport:true}))thanks('Obrigada! Remédio registrado.')}}]})},
       {label:'Não, estou sozinha',fn:async()=>{if(await save({selfReport:true,witness:''})){raise('conferir',`Vilma disse que tomou ${nm} das ${s.t} sozinha. Vale conferir.`);thanks('Muito bem, Vilma! Anotei que você tomou. Vou avisar a família.')}}}]})};
   const unsure=()=>{raise('duvida',`Vilma não sabe se tomou ${nm} das ${s.t}.`);coach({text:'Tudo bem. Não tome de novo agora. Já avisei a família para conferir com você.',choices:[{label:'Entendi',cls:'pri',fn:closeCoach}]})};
   const take=()=>coach({text:`Pegue o ${nm}: ${ds}.${ins}\nQuando tomar, toque em "Pronto, tomei".`,choices:[{label:'Pronto, tomei',cls:'pri',fn:witness},{label:'Não encontro o remédio',fn:()=>{raise('ajuda_remedio',`Vilma não encontrou ${nm} das ${s.t}.`);coach({text:'Não se preocupe. Avisei a família para ajudar você.',choices:[{label:'Entendi',cls:'pri',fn:closeCoach}]})}},{label:'Agora não quero',fn:()=>coach({text:'Tudo bem. Posso avisar a família que você não quis tomar agora?',choices:[{label:'Pode avisar',cls:'pri',fn:async()=>{try{const ex=await db.doc('doses/'+key).get();if(!ex.exists)await db.doc('doses/'+key).set(stamp({date:today(),medId:s.m.id,time:s.t,status:'recusou',selfReport:true}))}catch(e){}raise('recusa',`Vilma não quis tomar ${nm} das ${s.t}.`);closeAlert('late_'+key);thanks('Combinado. A família vai conversar com você.')}},{label:'Vou tomar sim',fn:take}]})}]});
@@ -705,7 +707,7 @@ async function gQuizIA(){if(!sample){coach({text:'O quiz com perguntas novas nã
     const items=(Array.isArray(r)?r:[]).filter(x=>x&&x.q&&Array.isArray(x.options)&&x.options.length>=2&&Number.isInteger(x.correct)&&x.correct<x.options.length).slice(0,5).map(x=>{const m=S.mem.find(y=>y.id===String(x.mem));return{q:String(x.q),options:x.options.map(String),correct:x.correct,hints:(x.hints||[]).map(String),img:msrc(m),after:m?.title||''}});
     if(!items.length)throw{code:'invalid_json'};runQuiz({kind:'quizia',title:'Quiz das memórias',intro:'Preparei perguntas sobre as suas lembranças. Vamos?',items})}
   catch(e){if(e.code==='cancelled')return;coach({text:aiErr(e),choices:[{label:'Voltar',cls:'pri',fn:gamesMenu}]})}}
-const aiErr=e=>e.code==='not_granted'||e.code==='sampling_disabled'?'A Companheira com inteligência artificial não foi permitida neste aparelho.':e.code==='rate_limited'?'Vamos descansar um pouquinho e tentar mais tarde.':'Não consegui agora. Vamos tentar de novo daqui a pouco?';
+const aiErr=e=>e.code==='not_granted'||e.code==='sampling_disabled'?'O Mimo com inteligência artificial não foi permitida neste aparelho.':e.code==='rate_limited'?'Vamos descansar um pouquinho e tentar mais tarde.':'Não consegui agora. Vamos tentar de novo daqui a pouco?';
 function gamesMenu(){coach({text:'Qual exercício você quer fazer?',choices:[{label:'Complete o provérbio',fn:gProverbios},{label:'Quem é? (fotos da família)',fn:gQuem},{label:'Lista de compras',fn:gLista},{label:'Contas do dia a dia',fn:gContas},{label:'Diga palavras',fn:gCategorias},...(sample?[{label:'Quiz das memórias',cls:'sun',fn:gQuizIA}]:[])]})}
 
 // --- conversa com IA
@@ -721,7 +723,7 @@ PESSOAS: ${S.people.filter(p=>!['fornecedor'].includes(p.role)).map(p=>`${p.name
 QUEM ESTÁ NA CASA AGORA: ${presentTxt()||'ninguém escalado'}.
 MEMÓRIAS DA FAMÍLIA:
 ${memLib(memOk())||'nenhuma cadastrada ainda'}`}
-const RULES=`Você é a "Companheira" do Vilma 360: uma acompanhante de voz, gentil e respeitosa, de Vilma, 86 anos, que tem dificuldade auditiva e de memória. Ela lê o que você escreve em letras grandes e ouve em voz alta.
+const RULES=`Você é o "Mimo" do Vilma 360: um acompanhante de voz, homem, gentil e respeitoso, de Vilma, 86 anos, que tem dificuldade auditiva e de memória. Ela lê o que você escreve em letras grandes e ouve em voz alta.
 Regras:
 - Português do Brasil simples. No máximo 3 frases curtas por resposta e no máximo uma pergunta por vez. Sem listas, sem markdown, sem emojis.
 - Trate Vilma como adulta e protagonista da própria vida, com carinho, sem tom infantil. Valorize o que ela contar.
@@ -731,7 +733,7 @@ Regras:
 - Não dê diagnóstico nem conselho médico. Se ela relatar dor, queda, falta de ar, confusão, tristeza forte ou solidão, acolha, sugira chamar alguém e escreva no final, numa linha separada: [AVISAR: motivo curto]. Em emergência, diga para ligar 192.
 - Se ela pedir para falar com um filho ou quiser companhia, ofereça avisar a família com [AVISAR: motivo].`;
 function chat(mode,mem){
-  if(!sample){coach({text:'A conversa com a Companheira não está disponível neste aparelho. Verifique a internet e tente de novo.',choices:[{label:'Fechar',cls:'pri',fn:closeCoach}]});return}
+  if(!sample){coach({text:'A conversa com o Mimo não está disponível neste aparelho. Verifique a internet e tente de novo.',choices:[{label:'Fechar',cls:'pri',fn:closeCoach}]});return}
   const turns=[],t0=Date.now();let ended=false,ctl=null;
   const base=RULES+'\n\n'+ctxText()+'\n\n'+(mode==='mem'?`AGORA: conversem sobre a memória #${mem.id} ("${mem.title}"), que está na tela${mem.asset?' com a foto':''}. Convide Vilma a contar o que lembra (quem, onde, quando, como foi), com perguntas abertas, uma de cada vez. Comece a conversa.`:'AGORA: cumprimente Vilma pelo nome e pergunte como ela está, ou responda o que ela perguntar.');
   const clean=t=>String(t).replace(/\[AVISAR:[^\]]*\]/g,'').trim();
@@ -740,7 +742,7 @@ function chat(mode,mem){
     if(mode==='mem'&&nu>=1)sample(`Resuma em até 3 frases, em terceira pessoa e português do Brasil, SOMENTE o que Vilma contou nesta conversa sobre a memória "${mem.title}". Não acrescente nada. Se ela não contou nada novo, responda apenas: NADA.\n\n${turns.filter(t=>t.role==='user').map(t=>t.content).join('\n')}`,{modelTier:'quick',cache:false}).then(r=>{const t=r.text.trim();if(t&&!/^NADA/i.test(t)){const cur=S.mem.find(x=>x.id===mem.id);if(cur)updDoc('mem/'+mem.id,{narr:[...(cur.narr||[]),{date:today(),text:t.slice(0,800)}]})}}).catch(()=>{})};
   const ask=async()=>{ctl=new AbortController();coach({img:msrc(mem),text:'…',say:false,choices:[],closeLabel:'Terminar conversa',onClose:end});
     try{const {text}=await sample([{role:'user',content:base},...turns.slice(-30)].reduce((a,t)=>(a.length&&a[a.length-1].role===t.role&&t.role==='user'?a[a.length-1]={role:'user',content:a[a.length-1].content+'\n'+t.content}:a.push(t),a),[]),{cache:false,modelTier:'quick',signal:ctl.signal,onText:({text})=>coachText(clean(text))});
-      if(ended)return;turns.push({role:'assistant',content:text});const m=text.match(/\[AVISAR:([^\]]*)\]/);if(m)raise('conversa','Na conversa com a Companheira: '+m[1].trim());
+      if(ended)return;turns.push({role:'assistant',content:text});const m=text.match(/\[AVISAR:([^\]]*)\]/);if(m)raise('conversa','Na conversa com o Mimo: '+m[1].trim());
       coach({img:msrc(mem),text:clean(text),input:true,closeLabel:'Terminar conversa',onClose:end,onAnswer:v=>{turns.push({role:'user',content:'Vilma: '+v});ask()},
         choices:[{label:'Não lembro',fn:()=>{turns.push({role:'user',content:'Vilma: não lembro'});ask()}},{label:'Me conte você',fn:()=>{turns.push({role:'user',content:'Vilma: me conte você'});ask()}}]});
     }catch(e){if(e.code==='cancelled'||ended)return;coach({text:aiErr(e),choices:[{label:'Tentar de novo',cls:'pri',fn:ask}],closeLabel:'Terminar conversa',onClose:end})}};
@@ -750,7 +752,7 @@ function memMenu(){const ms=shuffle(memOk().filter(m=>m.title)).slice(0,6);if(!m
   coach({text:'Sobre qual lembrança você quer conversar?',choices:ms.map(m=>({label:m.title,fn:()=>sample?chat('mem',m):coach({img:msrc(m),text:m.title,sub:[m.people&&'Quem: '+m.people,m.place&&'Onde: '+m.place,m.when&&'Quando: '+m.when,m.text].filter(Boolean).join('\n'),choices:[{label:'Outra lembrança',cls:'pri',fn:memMenu}]})}))})}
 
 
-// ---------- Companheira proativa: conversa contínua, memória e iniciativa ----------
+// ---------- Mimo proativo: conversa contínua, memória e iniciativa ----------
 // Propósito tirado do PEQV 2027–2030: missão, visão, valores e OE01–OE06.
 const COMP_PER=[['manha','manhã'],['tarde','tarde'],['noite','noite']];
 const CAT={pessoa:'Pessoas',gosto:'Gostos e interesses',historia:'Histórias de vida',rotina:'Rotina e hábitos',cuidado:'Cuidados e sinais',outro:'Outros'};
@@ -758,7 +760,7 @@ const compCfg=()=>({ativa:true,manha:'08:30',tarde:'15:30',noite:'19:00',sobre:'
 function weekGoals(){const d7=last(7),dm=byId(S.daily);const at7=S.ativ.filter(a=>d7.includes(a.date));
   const cog=Math.max(at7.filter(a=>a.kind!=='conversa').length,d7.filter(d=>dm[d]?.cog).length);
   return{cog,fis:d7.filter(d=>dm[d]?.fis).length,soc:d7.filter(d=>dm[d]?.soc).length,conversas:S.conv.filter(c=>c.who==='v'&&d7.includes(c.date)).length,agua:(dm[today()]||{}).agua||0}}
-const COMP=`Você é a Companheira de Vilma no Vilma 360. Vilma tem 86 anos, mora na própria casa e tem dificuldade auditiva e de memória. Ela lê suas mensagens em letras grandes e ouve em voz alta.
+const COMP=`Você é o Mimo, companheiro e tutor de Vilma no Vilma 360. Você é homem: ao falar de si mesmo, use sempre o masculino (obrigado, contente, cansado). Vilma chama você de Mimo. Vilma tem 86 anos, mora na própria casa e tem dificuldade auditiva e de memória. Ela lê suas mensagens em letras grandes e ouve em voz alta.
 SEU PROPÓSITO vem do Plano Estratégico de Qualidade de Vida da família. Missão: proporcionar a Vilma uma vida digna, prazerosa, saudável, segura e socialmente ativa, preservando sua autonomia e suas capacidades físicas, cognitivas e emocionais pelo maior tempo possível. Visão: Vilma vivendo em seu próprio lar, cercada de pessoas e referências afetivas, com o maior grau possível de independência. Valores: dignidade, autonomia, respeito às escolhas, individualidade, segurança, afeto, convivência familiar, prevenção, privacidade e responsabilidade financeira.
 COMO VOCÊ AJUDA, por objetivo do plano:
 - Cognição (OE01): orientação no tempo (dia, data, período), conversas, lembranças da vida dela, jogos de palavras e memória. Meta: 5 atividades de estimulação por semana, de 20 a 30 minutos, sempre respeitando a disposição e o interesse dela.
@@ -786,7 +788,7 @@ const COMP_TASK={
   msg:'Responda à última mensagem de Vilma na conversa.'};
 function compCtx(){const c=compCfg(),g=weekGoals();
   const facts=S.perfil.filter(f=>f.status!=='descartado').map(f=>`- (${CAT[f.cat]||'Outros'}) ${f.text}`).join('\n');
-  const conv=S.conv.slice().sort((a,b)=>(a.at||'').localeCompare(b.at||'')).slice(-30).map(m=>`[${dShort(m.date)} ${at(m.at)}] ${m.who==='v'?'Vilma':'Companheira'}: ${m.text}`).join('\n');
+  const conv=S.conv.slice().sort((a,b)=>(a.at||'').localeCompare(b.at||'')).slice(-30).map(m=>`[${dShort(m.date)} ${at(m.at)}] ${m.who==='v'?'Vilma':'Mimo'}: ${m.text}`).join('\n');
   return `${ctxText()}
 SOBRE A VILMA (escrito pela família): ${c.sobre||'não preenchido'}
 INTERESSES: ${c.interesses||'não preenchido'}
@@ -809,7 +811,7 @@ async function compReply(kind,id){
   convBusy=true;schedule();
   try{const {text}=await sample(`${COMP}\n\n${compCtx()}\n\nAGORA: ${COMP_TASK[kind]}`,{cache:false,modelTier:'quick'});
     const {clean,acts}=parseActs(text);if(!clean)return;
-    for(const a of acts){if(a.t==='avisar')raise('conversa','Na conversa com a Companheira: '+a.text);
+    for(const a of acts){if(a.t==='avisar')raise('conversa','Na conversa com o Mimo: '+a.text);
       if(a.t==='lembrar'&&a.text&&!S.perfil.some(f=>f.text===a.text))addDoc('perfil',stamp({cat:a.cat,text:a.text.slice(0,400),src:'conversa',status:'novo'}))}
     const d=stamp({who:'c',text:clean,date:today(),kind:id?'inicio':'msg',acts:acts.filter(a=>a.t==='recado'||a.t==='convite')});
     if(id)await setDoc('conv/'+id,{...d,per:kind});else await addDoc('conv',d);
@@ -818,7 +820,7 @@ async function compReply(kind,id){
 async function convSend(text){text=String(text||'').trim();if(!text||convBusy)return;stopMic();
   const ok=await addDoc('conv',stamp({who:'v',text:text.slice(0,2000),date:today(),kind:'msg'}));if(!ok)return;
   const i=$('#cvin');if(i)i.value='';dayField(today(),{soc:true});await compReply('msg')}
-// a Companheira puxa conversa nos horários combinados (o servidor também faz isso e manda notificação)
+// o Mimo puxa conversa nos horários combinados (o servidor também faz isso e manda notificação)
 const tried=new Set();
 async function proactive(){if(me?.role!=='vilma'||!db||!sample||!canWrite||!loaded.has('conv')||!loaded.has('cfg')||convBusy)return;const c=compCfg();if(!c.ativa)return;
   const td=today(),n=nowMin();
@@ -829,10 +831,10 @@ async function proactive(){if(me?.role!=='vilma'||!db||!sample||!canWrite||!load
 setInterval(()=>{if(['inicio','conversa'].includes(route()))proactive()},60000);
 function lastComp(){return S.conv.filter(m=>m.who==='c').sort((a,b)=>(b.at||'').localeCompare(a.at||''))[0]}
 const bubble=(m,acts=true)=>`<div class="bub ${m.who==='v'?'v':'c'}"><div>${esc(m.text)}</div>${acts?(m.acts||[]).map((a,i)=>a.t==='recado'?(a.state==='pendente'?`<div class="bact"><p>Mandar para <b>${esc(a.to)}</b>: “${esc(a.text)}”?</p><div class="row"><button class="pri" data-a="cv_rec" data-id="${esc(m.id)}" data-i="${i}" data-ok="1">Sim, enviar</button><button data-a="cv_rec" data-id="${esc(m.id)}" data-i="${i}" data-ok="0">Não enviar</button></div></div>`:`<div class="bact small">${a.state==='enviado'?'Recado enviado para '+esc(a.to)+'.':'Recado não enviado.'}</div>`)
-   :a.t==='convite'?`<div class="bact"><button class="pri" data-a="${a.a==='jogos'?'c_games':a.a==='memorias'?'c_mems':'c_day'}">${a.a==='jogos'?'Vamos jogar':a.a==='memorias'?'Vamos relembrar':'Como é o meu dia'}</button></div>`:'').join(''):''}<div class="bmeta">${m.who==='v'?esc(m.by==='Vilma'?'Você':m.by||'Você'):'Companheira'} · ${esc(dShort(m.date))} ${esc(at(m.at))}</div></div>`;
+   :a.t==='convite'?`<div class="bact"><button class="pri" data-a="${a.a==='jogos'?'c_games':a.a==='memorias'?'c_mems':'c_day'}">${a.a==='jogos'?'Vamos jogar':a.a==='memorias'?'Vamos relembrar':'Como é o meu dia'}</button></div>`:'').join(''):''}<div class="bmeta">${m.who==='v'?esc(m.by==='Vilma'?'Você':m.by||'Você'):'Mimo'} · ${esc(dShort(m.date))} ${esc(at(m.at))}</div></div>`;
 VIEWS.conversa=()=>{const ms=S.conv.slice().sort((a,b)=>(a.at||'').localeCompare(b.at||'')).slice(-40);
-  return `<main><div class="wrap"><section class="card"><div class="row"><h1 style="margin:0">Conversa com a Companheira</h1><a class="sp" href="#inicio" style="font-weight:700">Voltar ao início</a></div>
-  <div class="cvlist" id="cvlist">${ms.length?ms.map(m=>bubble(m)).join(''):`<div class="bub c"><div>Olá, Vilma! Eu sou a sua Companheira. Pode falar comigo quando quiser.</div></div>`}${convBusy?'<div class="bub c"><div>…</div></div>':''}</div>
+  return `<main><div class="wrap"><section class="card"><div class="row"><h1 style="margin:0">Conversa com o Mimo</h1><a class="sp" href="#inicio" style="font-weight:700">Voltar ao início</a></div>
+  <div class="cvlist" id="cvlist">${ms.length?ms.map(m=>bubble(m)).join(''):`<div class="bub c"><div>Olá, Vilma! Eu sou o Mimo, seu companheiro. Pode falar comigo quando quiser.</div></div>`}${convBusy?'<div class="bub c"><div>…</div></div>':''}</div>
   <div class="cin"><textarea id="cvin" placeholder="Fale ou escreva aqui"></textarea><div class="cch">${dict?`<button class="vbig sun" data-a="cv_mic" id="cvmic">Falar</button>`:''}<button class="vbig pri" data-a="cv_send">Enviar</button></div></div>
   <div class="row" style="margin-top:10px">${['Estou bem','Como é o meu dia?','Vamos jogar','Quero mandar um recado'].map(q=>`<button data-a="cv_q" data-q="${esc(q)}">${esc(q)}</button>`).join('')}<button data-a="cv_again">Ouvir de novo</button></div>
   </section></div></main>`};
@@ -842,27 +844,28 @@ VIEWS.companheira=()=>{const c=compCfg(),g=weekGoals(),ins=S.insights.slice().so
   const groups=Object.entries(CAT).map(([k,n])=>{const fs=S.perfil.filter(f=>(f.cat||'outro')===k&&f.status!=='descartado');return fs.length?`<h3>${n}</h3><div class="list">${fs.map(f=>`<div class="row"><span>${esc(f.text)} ${f.status==='novo'?'<span class="tag now">Novo</span>':''}<br><span class="small mut">${f.src==='conversa'?'Contado pela Vilma':'Pela família'} · ${esc(dShort((f.at||'').slice(0,10)||today()))}</span></span><span class="sp row">${f.status==='novo'?`<button data-a="pf_ok" data-id="${esc(f.id)}">Confirmar</button>`:''}<button data-a="pf_edit" data-id="${esc(f.id)}">Corrigir</button><button data-a="pf_no" data-id="${esc(f.id)}">Descartar</button></span></div>`).join('')}</div>`:''}).join('');
   const conv=S.conv.slice().sort((a,b)=>(a.at||'').localeCompare(b.at||'')).slice(-30);
   const bar=(v,t)=>`<div style="height:8px;background:var(--line);border-radius:9px;margin-top:6px;overflow:hidden"><div style="width:${Math.min(100,Math.round(v/t*100))}%;height:100%;background:var(--teal)"></div></div>`;
-  return `<main><div class="wrap"><h1>Companheira da Vilma</h1><p class="mut">Uma acompanhante de IA a serviço da missão do plano: conversa com a Vilma por voz e texto, puxa conversa nos horários combinados, convida para atividades que ajudam nas metas, aprende a história dela e avisa a família quando algo preocupa. Nunca mexe com dinheiro nem decide sobre remédios.</p>
+  return `<main><div class="wrap"><h1>Mimo, o companheiro da Vilma</h1><p class="mut">Um acompanhante de IA, com voz e jeito masculinos, a serviço da missão do plano: conversa com a Vilma por voz e texto, puxa conversa nos horários combinados, convida para atividades que ajudam nas metas, aprende a história dela e avisa a família quando algo preocupa. Nunca mexe com dinheiro nem decide sobre remédios.</p>
   <div class="grid">
-  <section class="card"><h2>Esta semana</h2><div><b>Atividades de estimulação: ${g.cog} de 5</b>${bar(g.cog,5)}</div><div style="margin-top:10px"><b>Dias com atividade física: ${g.fis} de 5</b>${bar(g.fis,5)}</div><div style="margin-top:10px"><b>Dias com convivência: ${g.soc} de 7</b>${bar(g.soc,7)}</div><p>Mensagens da Vilma para a Companheira: <b>${g.conversas}</b></p>
+  <section class="card"><h2>Esta semana</h2><div><b>Atividades de estimulação: ${g.cog} de 5</b>${bar(g.cog,5)}</div><div style="margin-top:10px"><b>Dias com atividade física: ${g.fis} de 5</b>${bar(g.fis,5)}</div><div style="margin-top:10px"><b>Dias com convivência: ${g.soc} de 7</b>${bar(g.soc,7)}</div><p>Mensagens da Vilma para o Mimo: <b>${g.conversas}</b></p>
    <h3>Resumo da semana</h3>${ins?`<p style="white-space:pre-line">${esc(ins.text)}</p><p class="small mut">Semana de ${esc(dShort(ins.id))} · ${esc(ins.by||'')}</p>`:'<p class="mut">Ainda não há resumo. O servidor gera um todo domingo às 18h.</p>'}<button data-a="cp_ins">Gerar resumo agora</button></section>
-  <section class="card"><h2>Como ela trabalha</h2><form data-form="compcfg" class="grid" style="grid-template-columns:1fr;gap:10px">
+  <section class="card"><h2>Como ele trabalha</h2><form data-form="compcfg" class="grid" style="grid-template-columns:1fr;gap:10px">
    <label class="tog"><input type="checkbox" name="ativa" ${c.ativa?'checked':''}> Puxar conversa nos horários abaixo</label>
    <div class="row">${COMP_PER.map(([k,n])=>`<label style="flex:1 1 130px">${n[0].toUpperCase()+n.slice(1)}<input type="time" name="${k}" value="${esc(c[k])}"></label>`).join('')}</div>
    <label>Sobre a Vilma: jeito de ser, história, como gosta de ser tratada<textarea name="sobre" rows="3">${esc(c.sobre)}</textarea></label>
    <label>Interesses: músicas, filmes, receitas, lugares, assuntos<textarea name="interesses" rows="2">${esc(c.interesses)}</textarea></label>
    <label>Assuntos a evitar ou tratar com cuidado<textarea name="evitar" rows="2" placeholder="Ex.: perdas recentes, assuntos que a deixam ansiosa">${esc(c.evitar)}</textarea></label>
+   <div class="row"><label style="flex:1 1 160px">Voz do Mimo<select name="voz">${MIMO_VOZES.map(([k,n])=>`<option value="${k}" ${c.voz===k||(!c.voz&&k==='rounded')?'selected':''}>${n}</option>`).join('')}</select></label><button type="button" data-a="mimo_ouvir" style="align-self:end">Ouvir</button></div><p class="small mut">Escolha a voz que soa masculina para a Vilma. Ela vale para conversas, lembretes e avisos no aparelho dela.</p>
    <label class="tog"><input type="checkbox" name="familiaVe" ${c.familiaVe?'checked':''}> A família pode ler as conversas (só marque se a Vilma concordar)</label>
    <button class="pri" type="submit">Salvar</button></form></section>
-  <section class="card" style="grid-column:1/-1"><div class="row"><h2 style="margin:0">O que a Companheira sabe sobre a Vilma</h2><button class="sp" data-a="pf_edit">Adicionar</button></div><p class="small mut">O que a Vilma conta nas conversas entra como "Novo". Confirme, corrija ou descarte: só o que não foi descartado é usado.</p>${groups||'<p class="mut">Nada ainda.</p>'}</section>
+  <section class="card" style="grid-column:1/-1"><div class="row"><h2 style="margin:0">O que o Mimo sabe sobre a Vilma</h2><button class="sp" data-a="pf_edit">Adicionar</button></div><p class="small mut">O que a Vilma conta nas conversas entra como "Novo". Confirme, corrija ou descarte: só o que não foi descartado é usado.</p>${groups||'<p class="mut">Nada ainda.</p>'}</section>
   <section class="card" style="grid-column:1/-1"><h2>Conversas</h2>${c.familiaVe?(conv.length?`<div class="cvlist fam">${conv.map(m=>bubble(m,false)).join('')}</div>`:'<p class="mut">Ainda não houve conversa.</p>'):'<p class="mut">Por privacidade, a família vê os avisos, os recados e o resumo semanal, mas não as conversas. Isso muda acima, se a Vilma concordar.</p>'}</section>
   </div></div></main>`};
 async function weekInsight(){if(!sample){toast('A IA não está disponível neste aparelho.');return}
   const d7=last(7),dm=byId(S.daily);toast('Preparando o resumo…');
-  const conv=S.conv.filter(m=>d7.includes(m.date)).sort((a,b)=>(a.at||'').localeCompare(b.at||'')).map(m=>`${m.who==='v'?'Vilma':'Companheira'}: ${m.text}`).join('\n').slice(-30000);
+  const conv=S.conv.filter(m=>d7.includes(m.date)).sort((a,b)=>(a.at||'').localeCompare(b.at||'')).map(m=>`${m.who==='v'?'Vilma':'Mimo'}: ${m.text}`).join('\n').slice(-30000);
   const reg=d7.map(d=>{const x=dm[d]||{};return `${dShort(d)}: humor ${x.humorV||x.humor||'-'}, cognitiva ${x.cog?'sim':'não'}, física ${x.fis?'sim':'não'}, convivência ${x.soc?'sim':'não'}, água ${x.agua||0}${x.obs?', obs: '+x.obs:''}`}).join('\n');
   const atv=S.ativ.filter(a=>d7.includes(a.date)).map(a=>`${dShort(a.date)} ${a.kind}: ${a.title||''}${a.score!=null?' ('+a.score+')':''}`).join('\n');
-  try{const {text}=await sample(`Você escreve para os filhos de Vilma (86 anos) o resumo semanal da Companheira do Vilma 360, à luz do Plano de Qualidade de Vida (cognição, corpo, emoções e convivência, saúde, segurança). Português do Brasil, até 8 frases curtas, sem markdown. Diga: como ela esteve (ânimo, interesse), o que ela gostou ou contou de importante, pessoas que mencionou, sinais que merecem atenção (sem diagnóstico), e 2 sugestões práticas para a família na próxima semana. Preserve a privacidade: não copie falas longas. Use só os dados abaixo.\n\nREGISTROS DO DIA:\n${reg}\n\nATIVIDADES:\n${atv||'nenhuma'}\n\nCONVERSAS:\n${conv||'nenhuma'}`,{cache:false});
+  try{const {text}=await sample(`Você escreve para os filhos de Vilma (86 anos) o resumo semanal do Mimo do Vilma 360, à luz do Plano de Qualidade de Vida (cognição, corpo, emoções e convivência, saúde, segurança). Português do Brasil, até 8 frases curtas, sem markdown. Diga: como ela esteve (ânimo, interesse), o que ela gostou ou contou de importante, pessoas que mencionou, sinais que merecem atenção (sem diagnóstico), e 2 sugestões práticas para a família na próxima semana. Preserve a privacidade: não copie falas longas. Use só os dados abaixo.\n\nREGISTROS DO DIA:\n${reg}\n\nATIVIDADES:\n${atv||'nenhuma'}\n\nCONVERSAS:\n${conv||'nenhuma'}`,{cache:false});
     await setDoc('insights/'+d7[6],{text:text.trim(),by:'Gerado por '+(me?.name||'alguém'),at:new Date().toISOString()},'Resumo pronto')}catch(e){toast(aiErr(e))}}
 Object.assign(ACT,{
   c_chat(){location.hash='conversa'},
@@ -875,12 +878,13 @@ Object.assign(ACT,{
     await updDoc('conv/'+m.id,{acts},a.state==='enviado'?'Recado enviado':'')},
   pf_ok(b){updDoc('perfil/'+b.dataset.id,{status:'ok',revBy:me?.name||''},'Confirmado')},
   pf_no(b){updDoc('perfil/'+b.dataset.id,{status:'descartado',revBy:me?.name||''},'Descartado')},
-  pf_edit(b){const f=S.perfil.find(x=>x.id===b?.dataset?.id)||{};form({title:f.id?'Corrigir':'O que a Companheira deve saber',fields:[{k:'cat',label:'Assunto',type:'select',value:f.cat||'pessoa',options:Object.entries(CAT)},{k:'text',label:'Informação',type:'textarea',value:f.text,req:true,ph:'Ex.: Gosta de ouvir Nelson Gonçalves depois do almoço'}],
+  pf_edit(b){const f=S.perfil.find(x=>x.id===b?.dataset?.id)||{};form({title:f.id?'Corrigir':'O que o Mimo deve saber',fields:[{k:'cat',label:'Assunto',type:'select',value:f.cat||'pessoa',options:Object.entries(CAT)},{k:'text',label:'Informação',type:'textarea',value:f.text,req:true,ph:'Ex.: Gosta de ouvir Nelson Gonçalves depois do almoço'}],
     submit:o=>f.id?updDoc('perfil/'+f.id,{...o,status:'ok',revBy:me?.name||''},'Corrigido'):addDoc('perfil',stamp({...o,src:'familia',status:'ok'}),'Guardado')})},
   cp_ins:weekInsight,
+  mimo_ouvir(){const v=$('[name=voz]')?.value||'rounded';if(tts){tts.speak('Olá, Vilma! Eu sou o Mimo, seu companheiro. Estou aqui para conversar com você.',{language:'pt-BR',rate:ls.get('rate',0.9),voice:v}).catch(e=>toast(e.code==='not_granted'?'A leitura em voz alta está desligada.':'Não consegui falar agora.'))}else say('Olá, Vilma! Eu sou o Mimo, seu companheiro.')},
 });
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form!=='compcfg')return;e.preventDefault();const o={ativa:f.ativa.checked,familiaVe:f.familiaVe.checked};
-  for(const k of ['manha','tarde','noite','sobre','interesses','evitar'])o[k]=f[k].value.trim();setDoc('cfg/companheira',o,'Companheira atualizada')});
+  for(const k of ['manha','tarde','noite','sobre','interesses','evitar','voz'])o[k]=f[k].value.trim();setDoc('cfg/companheira',o,'Mimo atualizada')});
 
 
 // ---------- Administração dos filhos: remédios com estoque, dieta, contatos, histórico, agenda de apoio, limites ----------
@@ -993,7 +997,7 @@ const careMeals=()=>{const td=today(),ms=S.dieta.filter(r=>mealOn(r,td)).sort((a
   return `<section class="card"><h2>Alimentação prescrita de hoje</h2>${ms.map(r=>{const done=S.preparos.find(p=>p.date===td&&p.ref===r.id);return `<div class="slot"><span class="t">${esc(r.hora||'')}</span><div class="d"><b>${esc(r.nome)}</b><div class="small">${(r.itens||[]).map(i=>esc(i.nome+' '+num(i.qtd)+' '+i.un)).join(', ')}</div></div>${done?`<span class="tag ok">Preparado · ${esc(done.by)}</span>`:`<button class="pri" data-a="preparo" data-id="${esc(r.id)}">Registrar preparo</button>`}</div>`}).join('')}<p class="small mut">Depois de preparar, informe quanto sobrou de cada ingrediente.</p></section>`};
 VIEWS.contatos=()=>{const g=VIEWS.contatos.g||'familia',G=GROUPS.find(x=>x[0]===g),ps=S.people.filter(p=>G[1].includes(p.role)).sort((a,b)=>a.name.localeCompare(b.name));
   return `<main><div class="wrap"><div class="row"><h1 style="margin:0">Pessoas e contatos</h1>${isAdmin()?`<button class="pri sp" data-a="person" data-role="${G[1][0]}">Adicionar</button>`:''}</div>
-  <p class="mut">Fichas da família, das profissionais de apoio, da equipe de saúde, de cursos, esportes e fornecedores. Os interesses e as histórias de cada pessoa ajudam a Companheira a conversar com a Vilma sobre quem faz parte da vida dela.</p>${onlyAdmin()}
+  <p class="mut">Fichas da família, das profissionais de apoio, da equipe de saúde, de cursos, esportes e fornecedores. Os interesses e as histórias de cada pessoa ajudam o Mimo a conversar com a Vilma sobre quem faz parte da vida dela.</p>${onlyAdmin()}
   <div class="row" style="margin:10px 0">${GROUPS.map(([k,,n])=>`<button data-a="cgroup" data-g="${k}" ${k===g?'aria-pressed="true" class="pri"':''}>${n} (${S.people.filter(p=>GROUPS.find(x=>x[0]===k)[1].includes(p.role)).length})</button>`).join('')}</div>
   <div class="grid">${ps.map(p=>`<section class="card"><div class="row" style="align-items:flex-start">${p.asset?`<img src="${esc(msrc(p))}" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:50%">`:`<div style="width:84px;height:84px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:2rem;font-weight:700">${esc((p.name||'?')[0])}</div>`}<div style="flex:1"><h3 style="margin:0">${esc(p.name)}</h3><div class="small mut">${esc(ROLES[p.role]||'')}${p.rel?' · '+esc(p.rel):''}${p.espec?' · '+esc(p.espec):''}</div>${p.sobre?`<p class="small">${esc(p.sobre.slice(0,160))}</p>`:''}</div></div>
    <div class="row">${p.whats?`<a class="tag" href="${esc(waLink(p.whats))}" target="_blank" rel="noopener" style="padding:.5em .9em">WhatsApp</a>`:''}${p.phone?`<a class="tag" href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}" style="padding:.5em .9em">Ligar</a>`:''}${p.email?`<a class="tag" href="mailto:${esc(p.email)}" style="padding:.5em .9em">E-mail</a>`:''}<button class="sp" data-a="ficha" data-id="${esc(p.id)}">Ficha e histórico</button></div></section>`).join('')||'<div class="empty">Ninguém cadastrado neste grupo.</div>'}</div></div></main>`};
@@ -1025,7 +1029,7 @@ VIEWS.limites=()=>{const L=lim(),A=isAdmin(),V=Object.entries(VTYPES).filter(([k
   <section class="card" style="margin-top:18px"><h2>Sensores e medições</h2><div class="scroll"><table class="stack"><thead><tr><th>Medição</th><th>Mínimo</th><th>Máximo</th></tr></thead><tbody>${V.map(([k,[n,u]])=>`<tr><td><b>${esc(n)}</b> <span class="small mut">${esc(u)}</span></td><td>${f(k,'min')}${k==='pa'?' sistólica<br>'+f(k,'min2')+' diastólica':''}</td><td>${f(k,'max')}${k==='pa'?' sistólica<br>'+f(k,'max2')+' diastólica':''}</td></tr>`).join('')}</tbody></table></div>
   ${A?'<button class="pri" data-a="limsave" style="margin-top:12px">Salvar limites</button>':''}${L.updBy?`<p class="small mut">Última alteração: ${esc(L.updBy)} em ${esc(dShort(L.updAt.slice(0,10)))} às ${esc(at(L.updAt))}</p>`:''}</section></div></main>`};
 const memReview=()=>{const p=S.mem.filter(m=>m.status==='pendente');if(!p.length||!isAdmin())return'';
-  return `<section class="card" style="border:2px solid var(--sun);margin-bottom:18px"><h2>Para revisar (${p.length})</h2><p class="small mut">Memórias enviadas por familiares. A Companheira só usa depois que um filho aprova.</p><div class="list">${p.map(m=>`<div class="row"><span><b>${esc(m.title)}</b> · ${esc(MKIND[m.kind]||'')} · enviado por ${esc(m.by)}</span><span class="sp row"><button class="pri" data-a="memok" data-id="${esc(m.id)}">Aprovar</button><button data-a="mem" data-id="${esc(m.id)}">Revisar e editar</button></span></div>`).join('')}</div></section>`};
+  return `<section class="card" style="border:2px solid var(--sun);margin-bottom:18px"><h2>Para revisar (${p.length})</h2><p class="small mut">Memórias enviadas por familiares. O Mimo só usa depois que um filho aprova.</p><div class="list">${p.map(m=>`<div class="row"><span><b>${esc(m.title)}</b> · ${esc(MKIND[m.kind]||'')} · enviado por ${esc(m.by)}</span><span class="sp row"><button class="pri" data-a="memok" data-id="${esc(m.id)}">Aprovar</button><button data-a="mem" data-id="${esc(m.id)}">Revisar e editar</button></span></div>`).join('')}</div></section>`};
 
 // ---------- ações ----------
 Object.assign(ACT,{
@@ -1079,7 +1083,7 @@ Object.assign(ACT,{
     const d={doseTol:+$('#l_doseTol').value||60,ativTol:+$('#l_ativTol').value||60,v,updBy:me?.name||'',updAt:nowIso()};logAct('Alterou os limites de alerta');setDoc('cfg/limites',d,'Limites salvos')},
   memok(b){updDoc('mem/'+b.dataset.id,{status:'ok',revBy:me?.name||'',revAt:nowIso()},'Memória aprovada');logAct('Aprovou a memória '+(S.mem.find(m=>m.id===b.dataset.id)?.title||''))},
   async mem(b){const m=S.mem.find(x=>x.id===b?.dataset?.id)||{};const A=isAdmin();form({title:m.id?'Revisar memória':'Nova memória',fields:[{k:'title',label:'Título',value:m.title,req:true,ph:'Ex.: Casamento em 1962'},{k:'kind',label:'Tipo',type:'select',value:m.kind||'foto',options:Object.entries(MKIND)},{k:'people',label:'Quem aparece ou participa (nomes e parentesco)',value:m.people,ph:'Ex.: Vilma; Pedro (marido); Ana (filha, 5 anos)'},{k:'place',label:'Onde',value:m.place,ph:'Ex.: Praia de Itanhaém'},{k:'when',label:'Quando',value:m.when,ph:'Ex.: verão de 1975'},{k:'text',label:'A história',type:'textarea',value:m.text},{k:'hint',label:'Uma dica para ajudar a lembrar',value:m.hint,ph:'Ex.: foi no dia em que choveu e todos ficaram na varanda'},{k:'file',label:m.asset?'Trocar a foto ou o vídeo (opcional)':'Foto ou vídeo',type:'file',accept:'image/*,video/*'}],
-    extra:(m.asset?mediaHtml(m):'')+(m.id&&A?`<label class="tog"><input type="checkbox" id="memst" ${m.status!=='pendente'?'checked':''}> Aprovada para a Companheira usar</label><button type="button" class="bad" data-a="del" data-p="mem/${esc(m.id)}">Apagar memória</button>`:'')+(A?'':'<p class="small mut">Um dos filhos revisa antes de a Companheira usar.</p>'),
+    extra:(m.asset?mediaHtml(m):'')+(m.id&&A?`<label class="tog"><input type="checkbox" id="memst" ${m.status!=='pendente'?'checked':''}> Aprovada para o Mimo usar</label><button type="button" class="bad" data-a="del" data-p="mem/${esc(m.id)}">Apagar memória</button>`:'')+(A?'':'<p class="small mut">Um dos filhos revisa antes de o Mimo usar.</p>'),
     submit:async o=>{let med={};if(o.file&&o.file.size){try{med=await upMedia(o.file)}catch(e){toast(e.message||'Não foi possível enviar o arquivo');return false}}const d={title:o.title,kind:o.kind,people:o.people,place:o.place,when:o.when,text:o.text,hint:o.hint};if(med.asset)Object.assign(d,{asset:med.asset,assetUrl:med.assetUrl,mime:med.mime});
      if(m.id){if(A){d.status=$('#memst')?.checked?'ok':'pendente';d.revBy=me?.name||'';d.revAt=nowIso();logAct('Revisou a memória '+o.title)}return updDoc('mem/'+m.id,d,'Memória atualizada')}
      d.status=A?'ok':'pendente';return addDoc('mem',stamp(d),A?'Memória guardada':'Memória enviada. Um dos filhos vai revisar.')}})},

@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const C = require('./comp');
 
-test('lê as ações da Companheira e limpa o texto', () => {
+test('lê as ações do Mimo e limpa o texto', () => {
   const r = C.parseActs('Mando sim, Vilma.\n[RECADO: Aluizio | Venha no domingo]\n[LEMBRAR: gosto | Gosta de samba]\n[AVISAR: disse que está triste]\n[CONVITE: jogos]');
   assert.strictEqual(r.clean, 'Mando sim, Vilma.');
   assert.deepStrictEqual(r.acts.map((a) => a.t), ['recado', 'lembrar', 'avisar', 'convite']);
@@ -29,7 +29,7 @@ test('contexto traz data, metas e fatos não descartados', () => {
   assert.match(ctx, /estimulação 1 de 5/);
   assert.match(ctx, /perdas recentes/);
 });
-test('texto da Companheira no servidor é o mesmo do app', () => {
+test('texto do Mimo no servidor é o mesmo do app', () => {
   const src = fs.readFileSync(__dirname + '/../web/index.html', 'utf8');
   const a = src.indexOf('const COMP=`'), b = src.indexOf('function compCtx()');
   const web = new Function(src.slice(a, b) + ';return {COMP,COMP_TASK}')();

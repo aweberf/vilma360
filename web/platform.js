@@ -50,7 +50,9 @@ const DB = { doc: mkDoc, collection: (p) => mkQuery(p) };
 // ---------- voz: síntese do navegador ----------
 const TTS = 'speechSynthesis' in window ? (() => {
   let h = [];
-  const voice = () => speechSynthesis.getVoices().find((v) => /pt[-_]BR/i.test(v.lang)) || speechSynthesis.getVoices().find((v) => /^pt/i.test(v.lang));
+  // Voz do Mimo: prefere uma voz masculina em português, se o aparelho tiver.
+  const MALE = /male|mascul|antonio|antônio|daniel|ricardo|felipe|f[aá]bio|thiago|henrique|paulo/i;
+  const voice = () => { const pt = speechSynthesis.getVoices().filter((v) => /^pt/i.test(v.lang)); return pt.find((v) => MALE.test(v.name) && !/female|feminin/i.test(v.name)) || pt.find((v) => /pt[-_]BR/i.test(v.lang)) || pt[0]; };
   return {
     speak: (text, o = {}) => new Promise((ok, no) => {
       speechSynthesis.cancel();

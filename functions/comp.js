@@ -1,4 +1,4 @@
-// Companheira no servidor: monta o contexto e lê as ações. Funções puras, testáveis.
+// Mimo no servidor: monta o contexto e lê as ações. Funções puras, testáveis.
 const { tMin, slots, eventsOn, evMarks, hmOf } = require('./logic');
 
 const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
@@ -51,7 +51,7 @@ function buildCtx(d, now) {
   const rec = d.recados.filter((r) => r.date >= addDays(td, -3)).sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 4);
   const mem = d.mem.filter((m) => m.status !== 'pendente').slice(0, 80).map((m) => `#${m.id} | ${m.title} | quem: ${m.people || ''} | onde: ${m.place || ''} | quando: ${m.when || ''} | história: ${String(m.text || '').slice(0, 600)} | dica: ${m.hint || ''}${(m.narr || []).length ? ' | Vilma já contou: ' + m.narr.map((x) => x.text).join(' / ').slice(0, 500) : ''}`).join('\n');
   const facts = d.perfil.filter((f) => f.status !== 'descartado').map((f) => `- (${CAT[f.cat] || 'Outros'}) ${f.text}`).join('\n');
-  const conv = d.conv.slice().sort((a, b) => (a.at || '').localeCompare(b.at || '')).slice(-30).map((m) => `[${dShort(m.date)} ${hmSP(m.at)}] ${m.who === 'v' ? 'Vilma' : 'Companheira'}: ${m.text}`).join('\n');
+  const conv = d.conv.slice().sort((a, b) => (a.at || '').localeCompare(b.at || '')).slice(-30).map((m) => `[${dShort(m.date)} ${hmSP(m.at)}] ${m.who === 'v' ? 'Vilma' : 'Mimo'}: ${m.text}`).join('\n');
   const g = weekGoals({ daily: d.daily, ativ: d.ativ, conv: d.conv, today: td });
   return `AGORA: ${DIAS[dow(td)]}, ${dLong(td)}, ${now.hm} (${per(now.min)}).
 PROGRAMAÇÃO DE HOJE: manhã: ${w.m || 'livre'}; tarde: ${w.t || 'livre'}; noite: ${w.n || 'livre'}.
@@ -90,8 +90,8 @@ function weekPrompt({ daily, ativ, conv, today }) {
   const g = weekGoals({ daily, ativ, conv, today });
   const reg = g.d7.slice().reverse().map((d) => { const x = g.dm[d] || {}; return `${dShort(d)}: humor ${x.humorV || x.humor || '-'}, cognitiva ${x.cog ? 'sim' : 'não'}, física ${x.fis ? 'sim' : 'não'}, convivência ${x.soc ? 'sim' : 'não'}, água ${x.agua || 0}${x.obs ? ', obs: ' + x.obs : ''}`; }).join('\n');
   const atv = ativ.filter((a) => g.d7.includes(a.date)).map((a) => `${dShort(a.date)} ${a.kind}: ${a.title || ''}${a.score != null ? ' (' + a.score + ')' : ''}`).join('\n');
-  const cv = conv.filter((m) => g.d7.includes(m.date)).sort((a, b) => (a.at || '').localeCompare(b.at || '')).map((m) => `${m.who === 'v' ? 'Vilma' : 'Companheira'}: ${m.text}`).join('\n').slice(-30000);
-  return `Você escreve para os filhos de Vilma (86 anos) o resumo semanal da Companheira do Vilma 360, à luz do Plano de Qualidade de Vida (cognição, corpo, emoções e convivência, saúde, segurança). Português do Brasil, até 8 frases curtas, sem markdown. Diga: como ela esteve (ânimo, interesse), o que ela gostou ou contou de importante, pessoas que mencionou, sinais que merecem atenção (sem diagnóstico), e 2 sugestões práticas para a família na próxima semana. Preserve a privacidade: não copie falas longas. Use só os dados abaixo.
+  const cv = conv.filter((m) => g.d7.includes(m.date)).sort((a, b) => (a.at || '').localeCompare(b.at || '')).map((m) => `${m.who === 'v' ? 'Vilma' : 'Mimo'}: ${m.text}`).join('\n').slice(-30000);
+  return `Você escreve para os filhos de Vilma (86 anos) o resumo semanal do Mimo do Vilma 360, à luz do Plano de Qualidade de Vida (cognição, corpo, emoções e convivência, saúde, segurança). Português do Brasil, até 8 frases curtas, sem markdown. Diga: como ela esteve (ânimo, interesse), o que ela gostou ou contou de importante, pessoas que mencionou, sinais que merecem atenção (sem diagnóstico), e 2 sugestões práticas para a família na próxima semana. Preserve a privacidade: não copie falas longas. Use só os dados abaixo.
 
 METAS: estimulação ${g.cog} de 5; atividade física ${g.fis} de 5 dias; convivência ${g.soc} de 7 dias.
 

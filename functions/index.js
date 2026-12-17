@@ -3,10 +3,10 @@
 // - avisar: quando nasce um aviso, manda push e Telegram para os filhos
 // - resumoDiario: resumo do dia às 21h no Telegram
 // - telegram: webhook do bot (vincular conta e marcar aviso como resolvido)
-// - companheira: conversa e quiz da Companheira, via Claude API
+// - companheira: conversa e quiz do Mimo, via Claude API
 // - saude: recebe medições do app Android (Health Connect)
-// - iniciativa: a Companheira puxa conversa com a Vilma (manhã, tarde, noite) e manda notificação
-// - resumoSemanal: domingo 18h, resumo da semana da Companheira para os filhos
+// - iniciativa: o Mimo puxa conversa com a Vilma (manhã, tarde, noite) e manda notificação
+// - resumoSemanal: domingo 18h, resumo da semana do Mimo para os filhos
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
@@ -53,7 +53,7 @@ exports.vigia = onSchedule({ schedule: 'every 5 minutes', timeZone: TZ, region: 
   for (const r of dueReminders(events, now)) {
     try {
       await db.doc('lembretes/' + r.id).create({ text: r.text, date: now.date, at: new Date().toISOString() });
-      await pushToRoles(['vilma', 'cuidadora'], 'Vilma 360: agenda', r.text, 'inicio');
+      await pushToRoles(['vilma', 'cuidadora'], 'Mimo', r.text, 'inicio');
     } catch (e) { if (e.code !== 6) logger.error(e); }
   }
 });
@@ -92,7 +92,7 @@ async function tgSend(chatId, text, extra = {}) {
 exports.avisar = onDocumentCreated({ document: 'alerts/{id}', region: REGION, secrets: [TELEGRAM_TOKEN] }, async (ev) => {
   const a = ev.data?.data();
   if (!a || a.status !== 'aberto') return;
-  const title = 'Vilma 360: ' + (ALT[a.type || 'sos'] || 'Aviso');
+  const title = 'Mimo · Vilma 360: ' + (ALT[a.type || 'sos'] || 'Aviso');
   const body = alertText(a);
   const { tokens, chats } = await familyTargets();
   const link = (APP_URL.value() || '') + '#painel';
@@ -127,7 +127,7 @@ exports.resumoDiario = onSchedule({ schedule: '0 21 * * *', timeZone: TZ, region
   const humor = ['', 'Mal', 'Não muito bem', 'Mais ou menos', 'Bem', 'Muito bem'][day.humorV || day.humor || 0] || 'não registrado';
   const txt = [`Vilma 360: resumo de hoje (${now.date.split('-').reverse().join('/')})`,
     `Remédios: ${ok} de ${sl.length} doses confirmadas`,
-    `Atividades com a Companheira: ${ativ.length}`,
+    `Atividades com o Mimo: ${ativ.length}`,
     `Atividade cognitiva: ${day.cog ? 'sim' : 'não'} · física: ${day.fis ? 'sim' : 'não'} · social: ${day.soc ? 'sim' : 'não'}`,
     `Água: ${day.agua || 0} copos · Humor: ${humor}`,
     eventsOn(events, now.date).length ? `Agenda: ${eventsOn(events, now.date).map((e) => `${e.time || ''} ${e.title}${e['d_' + now.date] ? ' (feito)' : ''}`).join('; ')}` : '',
@@ -175,7 +175,7 @@ exports.telegram = onRequest({ region: REGION, secrets: [TELEGRAM_TOKEN, TELEGRA
   res.send('ok');
 });
 
-// ---------- Companheira (Claude API) ----------
+// ---------- Mimo (Claude API) ----------
 async function askClaude(messages, maxTokens = 4000) {
   const Anthropic = require('@anthropic-ai/sdk').default;
   const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
@@ -244,7 +244,7 @@ exports.saude = onRequest({ region: REGION }, async (req, res) => {
   res.json({ saved: n });
 });
 
-// ---------- Companheira proativa ----------
+// ---------- Mimo proativo ----------
 const since = (col, field, date) => db.collection(col).where(field, '>=', date).get().then((q) => q.docs.map((d) => ({ ...d.data(), id: d.id })));
 async function compData(now) {
   const d7 = C.addDays(now.date, -7);
@@ -275,17 +275,17 @@ exports.iniciativa = onSchedule({ schedule: 'every 10 minutes', timeZone: TZ, re
   if (r.refused || !r.text) { logger.warn('iniciativa sem texto', k); return; }
   const { clean, acts } = C.parseActs(r.text);
   try {
-    await ref.create({ who: 'c', text: clean, date: now.date, kind: 'inicio', per: k, acts: acts.filter((a) => a.t === 'recado' || a.t === 'convite'), by: 'Companheira', at: new Date().toISOString() });
+    await ref.create({ who: 'c', text: clean, date: now.date, kind: 'inicio', per: k, acts: acts.filter((a) => a.t === 'recado' || a.t === 'convite'), by: 'Mimo', at: new Date().toISOString() });
   } catch (e) { if (e.code === 6) return; throw e; }
   for (const a of acts) {
-    if (a.t === 'avisar') await db.collection('alerts').add(stamp({ type: 'conversa', text: 'Na conversa com a Companheira: ' + a.text, status: 'aberto', date: now.date }));
+    if (a.t === 'avisar') await db.collection('alerts').add(stamp({ type: 'conversa', text: 'Na conversa com o Mimo: ' + a.text, status: 'aberto', date: now.date }));
     if (a.t === 'lembrar' && a.text) await db.collection('perfil').add(stamp({ cat: a.cat, text: a.text.slice(0, 400), src: 'conversa', status: 'novo' }));
   }
-  const n = await pushToRoles(['vilma'], 'Sua Companheira', clean.split(/(?<=[.!?])\s/)[0].slice(0, 140), 'conversa');
+  const n = await pushToRoles(['vilma'], 'Mimo', clean.split(/(?<=[.!?])\s/)[0].slice(0, 140), 'conversa');
   logger.info('iniciativa', k, 'push', n);
 });
 
-// ---------- resumo semanal da Companheira ----------
+// ---------- resumo semanal do Mimo ----------
 exports.resumoSemanal = onSchedule({ schedule: '0 18 * * 0', timeZone: TZ, region: REGION, secrets: [ANTHROPIC_API_KEY, TELEGRAM_TOKEN] }, async () => {
   const now = spNow();
   const d7 = C.addDays(now.date, -7);
@@ -296,5 +296,5 @@ exports.resumoSemanal = onSchedule({ schedule: '0 18 * * 0', timeZone: TZ, regio
   const id = C.addDays(now.date, -6);
   await db.doc('insights/' + id).set({ text: r.text, by: 'Vilma 360 (servidor)', at: new Date().toISOString() });
   const { chats } = await familyTargets();
-  for (const c of chats) await tgSend(c, `Vilma 360: resumo da semana da Companheira\n\n${r.text}`);
+  for (const c of chats) await tgSend(c, `Vilma 360: resumo da semana do Mimo\n\n${r.text}`);
 });

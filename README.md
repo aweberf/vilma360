@@ -1,7 +1,7 @@
 # Vilma 360
 
 Ferramenta de acompanhamento do Plano Estratégico de Qualidade de Vida da Vilma (PEQV 2027–2030):
-remédios dose a dose, diário das cuidadoras, painel da família, modo TV, Companheira de voz
+remédios dose a dose, diário das cuidadoras, painel da família, modo TV, Mimo de voz
 (conversa, jogos de memória, histórias da família) e avisos aos filhos.
 
 O app nasceu como protótipo dentro do claude.ai e aqui vira um app próprio:
@@ -9,7 +9,7 @@ O app nasceu como protótipo dentro do claude.ai e aqui vira um app próprio:
 | Parte | Onde | O que faz |
 |---|---|---|
 | `web/` | Firebase Hosting (PWA) | O app usado pela Vilma (celular, tablet, TV), pelas cuidadoras e pelos filhos. Login com Google. |
-| `functions/` | Cloud Functions (São Paulo) | Vigia de remédios e atividades, envio de avisos (push e Telegram), resumo diário, Companheira (Claude API), recebimento de dados do Health Connect. |
+| `functions/` | Cloud Functions (São Paulo) | Vigia de remédios e atividades, envio de avisos (push e Telegram), resumo diário, Mimo (Claude API), recebimento de dados do Health Connect. |
 | `android/` | App Android "Vilma 360 Saúde" | Lê balança, relógio e pressão do Health Connect no celular da Vilma e envia a cada hora. |
 | `firestore.rules`, `storage.rules` | Firebase | Só contas convidadas acessam. Papéis: admin, família, cuidadora, Vilma, só leitura. |
 
@@ -70,9 +70,9 @@ Pré-requisitos: conta Google, Node 22 e `npm i -g firebase-tools`.
 
 ## Avisos
 
-- O app **não substitui** o SAMU (192), o botão de emergência com detecção de queda nem a orientação médica. A Companheira não dá conselhos médicos e nunca orienta tomar ou repetir remédios.
+- O app **não substitui** o SAMU (192), o botão de emergência com detecção de queda nem a orientação médica. O Mimo não dá conselhos médicos e nunca orienta tomar ou repetir remédios.
 - São dados de saúde: convide só quem precisa e revogue acessos que não forem mais usados.
 
-## Companheira proativa
+## Mimo proativo
 
-Depois do deploy, abra **Painel da família > Companheira** e preencha os horários, o campo "Sobre a Vilma", os interesses e os assuntos a evitar. No celular da Vilma, entre com a conta dela e ative as notificações em **Pessoas e aparelhos**. Assim ela recebe a mensagem da Companheira de manhã, à tarde e à noite. O resumo semanal chega aos filhos pelo Telegram, todo domingo às 18h. Os detalhes estão em `docs/companheira.md`.
+Depois do deploy, abra **Painel da família > Mimo** e preencha os horários, o campo "Sobre a Vilma", os interesses e os assuntos a evitar. No celular da Vilma, entre com a conta dela e ative as notificações em **Pessoas e aparelhos**. Assim ela recebe a mensagem do Mimo de manhã, à tarde e à noite. O resumo semanal chega aos filhos pelo Telegram, todo domingo às 18h. Os detalhes estão em `docs/mimo.md`.
