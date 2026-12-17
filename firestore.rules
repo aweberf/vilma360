@@ -33,10 +33,15 @@ service cloud.firestore {
     match /telegram/{id} { allow read, write: if false; }
     match /usage/{id} { allow read, write: if false; }
 
-    // Dados do cuidado (remédios, doses, diário, agenda, memórias, avisos...).
+    // Só o servidor grava os lembretes da agenda.
+    match /lembretes/{id} { allow read: if member(); allow write: if false; }
+    // Registro de alterações: qualquer pessoa com acesso de escrita acrescenta, ninguém altera.
+    match /logs/{id} { allow read: if member(); allow create: if writer(); allow update, delete: if false; }
+    // Cadastros dos filhos (administradores): remédios, dieta, fichas, agenda de apoio, limites e configurações.
     match /{col}/{id} {
       allow read: if member() && !(col in ['members', 'invites', 'devices', 'tokens', 'tglinks', 'telegram', 'usage']);
-      allow write: if writer() && !(col in ['members', 'invites', 'devices', 'tokens', 'tglinks', 'telegram', 'usage']);
+      allow write: if col in ['meds', 'dieta', 'people', 'apoio', 'cfg'] ? admin()
+        : writer() && !(col in ['members', 'invites', 'devices', 'tokens', 'tglinks', 'telegram', 'usage']);
     }
   }
 }

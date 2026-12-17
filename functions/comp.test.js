@@ -35,3 +35,11 @@ test('texto da Companheira no servidor é o mesmo do app', () => {
   const web = new Function(src.slice(a, b) + ';return {COMP,COMP_TASK}')();
   assert.deepStrictEqual(require('./persona'), web, 'rode npm run persona');
 });
+test('contexto mostra quem está na casa e esconde memórias pendentes', () => {
+  const now = { date: '2027-01-04', min: 10 * 60, hm: '10:00' };
+  const ctx = C.buildCtx({ cfg: {}, week: [], events: [], meds: [], doses: [], recados: [], people: [{ id: 'p3', name: 'Maria', role: 'cuidadora', sobre: 'adora forró' }], mem: [{ id: 'x', title: 'Pendente', status: 'pendente' }, { id: 'y', title: 'Ok' }],
+    perfil: [], conv: [], daily: [], ativ: [], apoio: [{ date: '2027-01-04', inicio: '07:00', fim: '19:00', pids: ['p3'] }] }, now);
+  assert.match(ctx, /QUEM ESTÁ NA CASA AGORA: Maria \(até 19:00\)/);
+  assert.match(ctx, /adora forró/);
+  assert.doesNotMatch(ctx, /Pendente/);
+});

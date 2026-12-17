@@ -193,6 +193,7 @@ async function telegramLink(out) {
   out.innerHTML = `Abra este link no celular e toque em "Iniciar": <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a> (vale por 24 horas)`;
 }
 window.V360 = {
+  role: () => member?.role || '',
   async renderSettings(el) {
     await ready;
     const admin = member.role === 'admin';

@@ -16,7 +16,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 const crypto = require('node:crypto');
-const { late, eventsOn, slots, spNow, alertText, ALT } = require('./logic');
+const { late, eventsOn, slots, spNow, alertText, ALT, buyAlerts, vitalOut, dueReminders } = require('./logic');
 const { COMP, COMP_TASK } = require('./persona');
 const C = require('./comp');
 
@@ -37,9 +37,10 @@ const stamp = (o) => ({ ...o, by: 'Vilma 360 (servidor)', at: new Date().toISOSt
 // ---------- vigia ----------
 exports.vigia = onSchedule({ schedule: 'every 5 minutes', timeZone: TZ, region: REGION }, async () => {
   const now = spNow();
-  const [meds, events] = await Promise.all([list('meds'), list('events')]);
+  const [meds, events, dieta, insumos, limSnap] = await Promise.all([list('meds'), list('events'), list('dieta'), list('insumos'), db.doc('cfg/limites').get()]);
+  const L = limSnap.data() || {};
   const doses = (await db.collection('doses').where('date', '==', now.date).get()).docs.map((d) => d.id);
-  const todo = late({ meds, events, doseIds: new Set(doses), now });
+  const todo = [...late({ meds, events, doseIds: new Set(doses), now, graceMin: +L.doseTol || 60, evGrace: +L.ativTol || 60 }), ...buyAlerts({ meds, insumos, dieta })];
   for (const a of todo) {
     try {
       await db.doc('alerts/' + a.id).create(stamp({ type: a.type, text: a.text, status: 'aberto', date: now.date }));
@@ -48,6 +49,24 @@ exports.vigia = onSchedule({ schedule: 'every 5 minutes', timeZone: TZ, region: 
       if (e.code !== 6) logger.error(e); // 6 = ALREADY_EXISTS: já avisado
     }
   }
+  // avisos da agenda: hora de se arrumar e hora de sair
+  for (const r of dueReminders(events, now)) {
+    try {
+      await db.doc('lembretes/' + r.id).create({ text: r.text, date: now.date, at: new Date().toISOString() });
+      await pushToRoles(['vilma', 'cuidadora'], 'Vilma 360: agenda', r.text, 'inicio');
+    } catch (e) { if (e.code !== 6) logger.error(e); }
+  }
+});
+
+// ---------- medição fora do limite (inclui as que chegam do Health Connect) ----------
+exports.limites = onDocumentCreated({ document: 'vitals/{id}', region: REGION }, async (ev) => {
+  const v = ev.data?.data();
+  if (!v) return;
+  const L = (await db.doc('cfg/limites').get()).data() || {};
+  const t = vitalOut(v, L);
+  if (!t) return;
+  try { await db.doc('alerts/vit_' + ev.params.id).create(stamp({ type: 'sensor', text: `${t} em ${v.date.split('-').reverse().join('/')} ${v.time || ''}.`, status: 'aberto', date: spNow().date })); }
+  catch (e) { if (e.code !== 6) logger.error(e); }
 });
 
 // ---------- envio de avisos ----------
@@ -81,7 +100,7 @@ exports.avisar = onDocumentCreated({ document: 'alerts/{id}', region: REGION, se
     const res = await getMessaging().sendEachForMulticast({
       tokens: tokens.map((t) => t.tk),
       notification: { title, body },
-      webpush: { fcmOptions: { link }, notification: { requireInteraction: ['sos', 'duvida', 'ajuda_remedio'].includes(a.type || 'sos') } },
+      webpush: { fcmOptions: { link }, notification: { requireInteraction: ['sos', 'duvida', 'ajuda_remedio', 'sensor'].includes(a.type || 'sos') } },
       data: { alertId: ev.params.id },
     });
     // remove tokens inválidos
@@ -229,12 +248,12 @@ exports.saude = onRequest({ region: REGION }, async (req, res) => {
 const since = (col, field, date) => db.collection(col).where(field, '>=', date).get().then((q) => q.docs.map((d) => ({ ...d.data(), id: d.id })));
 async function compData(now) {
   const d7 = C.addDays(now.date, -7);
-  const [cfg, week, events, meds, doses, recados, people, mem, perfil, conv, daily, ativ] = await Promise.all([
+  const [cfg, week, events, meds, doses, recados, people, mem, perfil, conv, daily, ativ, apoio] = await Promise.all([
     db.doc('cfg/companheira').get().then((x) => x.data() || {}), list('week'), list('events'), list('meds'),
     since('doses', 'date', now.date), since('recados', 'date', C.addDays(now.date, -3)), list('people'), list('mem'), list('perfil'),
-    since('conv', 'date', d7), since('daily', 'date', d7), since('ativ', 'date', d7)]);
+    since('conv', 'date', d7), since('daily', 'date', d7), since('ativ', 'date', d7), list('apoio')]);
   daily.forEach((x) => { x.id = x.id || x.date; });
-  return { cfg, week, events, meds, doses, recados, people, mem, perfil, conv, daily, ativ };
+  return { cfg, week, events, meds, doses, recados, people, mem, perfil, conv, daily, ativ, apoio };
 }
 async function pushToRoles(roles, title, body, hash) {
   const uids = (await db.collection('members').get()).docs.filter((d) => roles.includes(d.data().role)).map((d) => d.id);
