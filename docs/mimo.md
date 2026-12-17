@@ -1,4 +1,4 @@
-# Mimo, o companheiro da Vilma
+# Mimo
 
 O Mimo é a acompanhante de IA do Vilma 360. Ela se inspira no que Claude Duet, Muse e Dots fazem bem: puxar conversa por conta própria, lembrar do que a pessoa conta, manter uma conversa contínua por voz e texto, e pedir confirmação antes de qualquer ação. Tudo isso foi adaptado ao propósito do Plano Estratégico de Qualidade de Vida (PEQV 2027–2030).
 
