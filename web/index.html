@@ -128,7 +128,7 @@ body.tv header.top,body.tv .sub{display:none}
 details{background:var(--card);border-radius:14px;padding:12px 16px;margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:32px}
 svg.chart{width:100%;height:200px;display:block}
 /* companheira */
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:10px}body.v .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}.tile{overflow-wrap:anywhere;padding:.4em}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}body.tvmode .tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}body.tvmode .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}body.tvmode .tile{overflow-wrap:anywhere;padding:.4em}
 .tile{min-height:96px;font-size:1.25rem;background:var(--teal);color:#fff;border-radius:18px}
 #coach{position:fixed;inset:0;background:var(--bg);z-index:25;display:none;overflow:auto;padding:16px}
 #coach.open{display:block}
@@ -296,7 +296,7 @@ VIEWS.inicio=()=>{
   const done=sl.filter(s=>slotState(s,td)==='ok').length;
   let medHtml;
   if(!sl.length)medHtml=`<h2>Remédios</h2><p class="mut">A lista de remédios ainda não foi cadastrada pela família.</p>`;
-  else if(pend.length){const s=pend[0];medHtml=`<h2>Hora do remédio</h2>${medImgs(s.m).length?`<div class="cimgs">${medImgs(s.m).map(x=>`<figure><img src="${esc(x.src)}" alt="${esc(x.cap)}" style="max-height:160px;max-width:45%"><figcaption>${esc(x.cap)}</figcaption></figure>`).join('')}</div>`:''}<div class="med"><span class="tag ${slotState(s,td)==='late'?'late':'now'}">${esc(s.t)}</span><div class="nm">${esc(s.m.name)}</div><div style="font-size:1.3rem">${esc(s.m.dose||'')}</div>${s.m.instr?`<div class="mut">${esc(s.m.instr)}</div>`:''}<button class="vbig pri" data-a="medflow" data-k="${esc(s.key)}">Vamos tomar o remédio</button></div>${pend.length>1?`<p><b>Depois deste, mais ${pend.length-1} remédio(s).</b></p>`:''}`}
+  else if(pend.length){const s=pend[0];medHtml=`<h2>Hora do remédio</h2><div class="med"><span class="tag ${slotState(s,td)==='late'?'late':'now'}">${esc(s.t)}</span><div class="nm">${esc(s.m.name)}</div><div style="font-size:1.3rem">${esc(s.m.dose||'')}</div>${s.m.instr?`<div class="mut">${esc(s.m.instr)}</div>`:''}<button class="vbig pri" data-a="medflow" data-k="${esc(s.key)}">Vamos tomar o remédio</button></div>${pend.length>1?`<p><b>Depois deste, mais ${pend.length-1} remédio(s).</b></p>`:''}`}
   else medHtml=`<h2>Remédios</h2><p style="font-size:1.4rem"><b>Tudo certo até agora.</b> ${done} de ${sl.length} tomados hoje.</p>${next?`<p>Próximo às <b>${esc(next.t)}</b>: ${esc(next.m.name)}</p>`:''}`;
   if(miss.length)medHtml+=`<p class="small" style="border-top:1px solid var(--line);padding-top:8px">Remédio das ${miss.map(s=>esc(s.t)).join(', ')} não foi marcado. <b>Não tome agora por conta própria:</b> fale com quem cuida de você. A família já foi avisada.</p>`;
   const ev=eventsOn(td),rec=recentRecados();
@@ -309,14 +309,14 @@ VIEWS.inicio=()=>{
      <div class="list"><div><b>Manhã</b><br>${esc(w.m||'Livre')}</div><div><b>Tarde</b><br>${esc(w.t||'Livre')}</div><div><b>Noite</b><br>${esc(w.n||'Livre')}</div></div>
      ${ev.length?`<h3 style="margin-top:1em">Compromissos</h3>`+ev.map(e=>`<div class="row" style="padding:6px 0"><span><b>${esc(e.time||'')}</b> ${esc(e.title)}${e.local?' · '+esc(e.local):''}${evMarks(e).find(k=>k.k==='sair')?`<br><span class="small">Sair às ${esc(hmOf(evMarks(e).find(k=>k.k==='sair').min))}</span>`:''}</span>${e['d_'+td]?'<span class="tag ok sp">Feito</span>':`<button class="sp" data-a="evdone" data-id="${esc(e.id)}">Já fiz</button>`}</div>`).join(''):''}
    </section>
-   ${mealsCard()}
-   ${weekCard()}
    <section class="card"><h2>Água</h2><p style="font-size:1.3rem">Hoje: <b>${dm.agua||0}</b> copo(s)</p><button class="vbig sun" data-a="agua" data-d="1">Bebi um copo de água</button></section>
    <section class="card"><h2>Como você está?</h2><div class="moods">${MOODS.map(([n,l])=>`<button data-a="moodv" data-n="${n}" aria-pressed="${dm.humorV===n}">${face(n)}<span>${l}</span></button>`).join('')}</div>${dm.humorV?`<p>Obrigado por contar!</p>`:''}</section>
    <section class="card"><h2>Recados da família</h2>${rec.length?rec.map(r=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="font-size:1.3rem">${esc(r.text)}</div><div class="mut small">${esc(r.by)}, ${esc(dShort(r.date))} às ${esc(at(r.at))}</div></div>`).join(''):`<p class="mut">Nenhum recado novo.</p>`}${rec.length?`<button data-a="readrec" style="margin-top:8px">Ler os recados em voz alta</button>`:''}</section>
    <section class="card"><h2>Precisa de ajuda?</h2><button class="sos" data-a="sos">Preciso de ajuda</button><p style="font-size:1.2rem">Emergência: <b>SAMU 192</b></p>${contacts()}</section>
    <section class="card"><h2>Letra e voz</h2><div class="row"><button data-a="fs" data-d="-1" style="font-size:1.2rem">A−</button><button data-a="fs" data-d="1" style="font-size:1.6rem">A+</button></div>
    <div class="row" style="margin-top:10px"><button data-a="mute">${ls.get('mute',false)?'Ligar a voz':'Desligar a voz'}</button><button data-a="rate" data-d="-1">Falar mais devagar</button><button data-a="rate" data-d="1">Falar mais rápido</button></div></section>
+   ${mealsCard()}
+   ${weekCard()}
   </div></main>`;
 };
 
