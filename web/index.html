@@ -264,7 +264,8 @@ let pending=false,raf=0;
 function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const a=document.activeElement;if(a&&a.closest&&a.closest('#app')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','radio','file','button'].includes(a.type)){pending=true;return}render()})}
 document.addEventListener('focusout',()=>{if(pending){pending=false;setTimeout(schedule,50)}});
 const VIEWS={};const PAINEL=[['painel','Resumo'],['remedios','Remédios'],['dieta','Alimentação'],['rotina','Rotina'],['saude','Saúde'],['agenda','Agenda'],['escala','Agenda de apoio'],['contatos','Pessoas e contatos'],['historico','Histórico'],['limites','Limites e alertas'],['financas','Finanças'],['atividades','Atividades da Vilma'],['companheira','Mimo'],['memorias','Memórias'],['plano','Plano'],['ajustes','Aparelhos']];
-function route(){const h=location.hash.slice(1);if(VIEWS[h])return h;return me?.role==='vilma'?'inicio':['cuidadora','familia'].includes(me?.role)?'cuidado':me?.view||'inicio'}
+let curView='';function goView(v){curView=v;try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}render()}
+function route(){const h=curView||location.hash.slice(1);if(VIEWS[h])return h;return me?.role==='vilma'?'inicio':['cuidadora','familia'].includes(me?.role)?'cuidado':me?.view||'inicio'}
 function render(){
   const r=route();const inP=PAINEL.some(p=>p[0]===r)||r==='ficha';
   const V=r==='inicio'||r==='conversa'||r==='tv';document.body.className=r==='tv'?'v tvmode':V?'v':'';document.documentElement.style.setProperty('--fs',ls.get('fs',1)*(r==='tv'?1.5:V?1.35:1));
@@ -553,8 +554,8 @@ function chooseWho(){
 // ---------- ações ----------
 const ACT={
   who:chooseWho,close:closeModal,
-  pick(b){const id=b.dataset.id;if(id==='_tv'){me={pid:'tv',name:'TV da sala',role:'tv',view:'tv'};ls.set('who',me);closeModal();location.hash='tv';return}
-    const p=S.people.find(x=>x.id===id);me={pid:p.id,name:p.name,role:p.role,view:p.role==='vilma'?'inicio':['cuidadora','familia'].includes(p.role)?'cuidado':'painel'};ls.set('who',me);closeModal();location.hash=me.view;render()},
+  pick(b){const id=b.dataset.id;if(id==='_tv'){me={pid:'tv',name:'TV da sala',role:'tv',view:'tv'};ls.set('who',me);closeModal();goView('tv');return}
+    const p=S.people.find(x=>x.id===id);me={pid:p.id,name:p.name,role:p.role,view:p.role==='vilma'?'inicio':['cuidadora','familia'].includes(p.role)?'cuidado':'painel'};ls.set('who',me);closeModal();goView(me.view);render()},
   fs(b){const v=Math.min(1.6,Math.max(.85,(ls.get('fs',1))+(+b.dataset.d)*.1));ls.set('fs',v);render()},
   dose(b){confirmDose(b.dataset.k,b.dataset.m,b.dataset.t,b.dataset.s)},
   undose(b){const x=byId(S.doses)[b.dataset.k];form({title:'Desfazer registro de dose',fields:[{k:'why',label:'Motivo',type:'textarea',ph:'Ex.: confirmado por engano'}],extra:`<p>Registro atual: ${esc(x?.status)} às ${esc(at(x?.at))} por ${esc(x?.by)}.</p>`,submit:async o=>{await addDoc('occ',stamp({date:today(),type:'med',text:'Registro de dose desfeito ('+b.dataset.k.slice(11)+'): '+(o.why||'sem motivo')}));return delDoc('doses/'+b.dataset.k,'Registro desfeito')}})},
@@ -589,7 +590,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('change',e=>{const t=e.target;if(t.matches('input[type=checkbox][data-a]'))ACT[t.dataset.a]?.(t);else if(t.dataset.f)dayField(today(),{[t.dataset.f]:t.value}).then(ok=>ok&&toast('Salvo'));else if(t.id==='mon'){VIEWS.financas.m=t.value;render()}else if(t.id==='imp')importFile(t.files[0])});
 document.addEventListener('submit',async e=>{const f=e.target;if(f.dataset.form==='recado'){e.preventDefault();const t=f.text.value.trim();if(!t)return;if(await addDoc('recados',stamp({date:today(),text:t}),'Recado enviado'))f.reset()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open'))closeModal()});
-addEventListener('hashchange',render);
+addEventListener('hashchange',()=>{curView=location.hash.slice(1);render()});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;const v=a.getAttribute('href').slice(1);if(!VIEWS[v])return;e.preventDefault();goView(v)});
 
 // ---------- importação CSV ----------
 async function importFile(file){
@@ -871,7 +873,7 @@ async function weekInsight(){if(!sample){toast('A IA não está disponível nest
   try{const {text}=await sample(`Você escreve para os filhos de Vilma (86 anos) o resumo semanal do Mimo do Vilma 360, à luz do Plano de Qualidade de Vida (cognição, corpo, emoções e convivência, saúde, segurança). Português do Brasil, até 8 frases curtas, sem markdown. Diga: como ela esteve (ânimo, interesse), o que ela gostou ou contou de importante, pessoas que mencionou, sinais que merecem atenção (sem diagnóstico), e 2 sugestões práticas para a família na próxima semana. Preserve a privacidade: não copie falas longas. Use só os dados abaixo.\n\nREGISTROS DO DIA:\n${reg}\n\nATIVIDADES:\n${atv||'nenhuma'}\n\nCONVERSAS:\n${conv||'nenhuma'}`,{cache:false});
     await setDoc('insights/'+d7[6],{text:text.trim(),by:'Gerado por '+(me?.name||'alguém'),at:new Date().toISOString()},'Resumo pronto')}catch(e){toast(aiErr(e))}}
 Object.assign(ACT,{
-  c_chat(){location.hash='conversa'},
+  c_chat(){goView('conversa')},
   cv_send(){convSend($('#cvin')?.value)},
   cv_q(b){if(b.dataset.q==='Quero mandar um recado'){const i=$('#cvin');if(i){i.value='Quero mandar um recado para ';i.focus()}return}convSend(b.dataset.q)},
   cv_again(){const m=lastComp();if(m)say(m.text)},
@@ -1039,7 +1041,7 @@ const memReview=()=>{const p=S.mem.filter(m=>m.status==='pendente');if(!p.length
 Object.assign(ACT,{
   rec(b){recToggle(b)},
   cgroup(b){VIEWS.contatos.g=b.dataset.g;render()},
-  ficha(b){VIEWS.ficha.id=b.dataset.id;ls.set('ficha',b.dataset.id);location.hash='ficha'},
+  ficha(b){VIEWS.ficha.id=b.dataset.id;ls.set('ficha',b.dataset.id);goView('ficha')},
   med(b){if(!isAdmin())return;const m=S.meds.find(x=>x.id===b.dataset.id)||{};form({title:m.id?'Editar remédio':'Novo remédio',fields:[{k:'name',label:'Nome do remédio',value:m.name,req:true},{k:'dose',label:'Dose',value:m.dose,ph:'Ex.: 1 comprimido de 10 mg'},{k:'times',label:'Horários (separados por vírgula)',value:(m.times||[]).join(', '),req:true,ph:'08:00, 20:00'},{k:'instr',label:'Orientação especial',value:m.instr,ph:'Ex.: tomar após o café da manhã'},{k:'presc',label:'Quem prescreveu',value:m.presc},{k:'from',label:'Início',type:'date',value:m.from||today()},{k:'dias',label:'Duração em dias (deixe vazio se for contínuo ou se preencher o fim)',type:'number',value:''},{k:'until',label:'Fim',type:'date',value:m.until||''},
     {k:'perDose',label:'Unidades por dose',type:'number',value:m.perDose??1},{k:'unit',label:'Unidade',value:m.unit||'comprimidos',ph:'comprimidos, gotas, ml, sachês'},{k:'qty',label:m.id?'Estoque (só preencha se contou agora)':'Estoque atual (quantas unidades tem em casa)',type:'number',value:m.id?'':''},{k:'alertDays',label:'Avisar para comprar com quantos dias de antecedência',type:'number',value:m.alertDays??7},{k:'fEmb',label:m.fotoEmb?'Trocar a foto da embalagem (opcional)':'Foto da embalagem',type:'file',accept:'image/*'},{k:'fComp',label:m.fotoComp?'Trocar a foto do comprimido (opcional)':'Foto do comprimido ou da dose',type:'file',accept:'image/*'}],extra:m.id?`<div>${medThumbs(m)}</div>`:'',
     submit:async o=>{const times=o.times.split(/[,;\s]+/).map(t=>t.trim()).filter(Boolean).map(t=>{const[h,mm]=t.replace('h',':').split(':');return pad(+h)+':'+pad(+(mm||0))}).filter(t=>/^\d\d:\d\d$/.test(t)&&tMin(t)<1440);if(!times.length){toast('Informe ao menos um horário, ex. 08:00');return false}
@@ -1131,7 +1133,7 @@ function turnoCard(){if(!me||['vilma','tv'].includes(me.role))return'';const t=m
 Object.assign(ACT,{
   async turno_ini(){if(myTurn())return;const ap=apoioOn(today()).find(a=>(a.pids||[]).includes(me.pid));if(await addDoc('turnos',stamp({date:today(),name:me.name,inicio:nowIso(),prev:ap?ap.inicio+'–'+ap.fim:''}),'Turno iniciado. Bom trabalho!'))say&&0},
   turno_fim(){const t=myTurn();if(!t)return;form({title:'Encerrar turno',fields:[{k:'obs',label:'Como foi o turno? Algo para quem chega depois?',type:'textarea'}],submit:o=>updDoc('turnos/'+t.id,{fim:nowIso(),obs:o.obs},'Turno encerrado. Obrigado!')})},
-  cv_fim(){addDoc('conv',stamp({who:'s',kind:'fim',text:'Conversa encerrada',date:today()})).then(()=>{hush();location.hash='inicio'})},
+  cv_fim(){addDoc('conv',stamp({who:'s',kind:'fim',text:'Conversa encerrada',date:today()})).then(()=>{hush();goView('inicio')})},
   async cv_nova(){if(convBusy)return;hush();await addDoc('conv',stamp({who:'s',kind:'fim',text:'Conversa encerrada',date:today()}));await compReply('nova')},
 });
 // --- vigia: avisa a família quando remédio ou atividade não foi feito
