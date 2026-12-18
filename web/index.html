@@ -128,7 +128,7 @@ body.tv header.top,body.tv .sub{display:none}
 details{background:var(--card);border-radius:14px;padding:12px 16px;margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:32px}
 svg.chart{width:100%;height:200px;display:block}
 /* companheira */
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:10px}body.v .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}.tile{overflow-wrap:anywhere;padding:.4em}
 .tile{min-height:96px;font-size:1.25rem;background:var(--teal);color:#fff;border-radius:18px}
 #coach{position:fixed;inset:0;background:var(--bg);z-index:25;display:none;overflow:auto;padding:16px}
 #coach.open{display:block}
@@ -138,7 +138,7 @@ svg.chart{width:100%;height:200px;display:block}
 .csub{font-size:1.2rem;color:var(--mut);margin:0}
 .cch{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 .cch .vbig{background:var(--card);border:3px solid var(--line)}.cch .vbig.pri{background:var(--teal);color:#fff;border-color:var(--teal)}.cch .vbig.bad{background:var(--coral);color:#fff;border-color:var(--coral)}.cch .vbig.sun{background:var(--sun);color:#13201f;border-color:var(--sun)}
-.cin{display:grid;gap:10px}.cvlist{display:flex;flex-direction:column;gap:12px;max-height:56vh;overflow:auto;padding:12px 2px;margin:8px 0}.cvlist.fam{max-height:420px}.bub{max-width:85%;padding:14px 18px;border-radius:18px;font-size:1.3rem;line-height:1.45;background:var(--bg);border:2px solid var(--line)}.bub.c{align-self:flex-start;border-color:var(--teal)}.bub.v{align-self:flex-end;background:var(--teal);color:#fff;border-color:var(--teal)}.bmeta{font-size:.8rem;opacity:.75;margin-top:6px}.bact{margin-top:10px}.fam .bub{font-size:1rem}.cin textarea{font-size:1.4rem;min-height:4em}
+.cimgs{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}.cimgs figure{margin:0;text-align:center}.cimgs img{max-height:32vh;max-width:40vw;border-radius:14px;background:#fff;object-fit:contain}.cimgs figcaption{font-size:1.1rem;font-weight:700}body.tvmode header.top,body.tvmode .sub{display:none}body.tvmode .wrap{max-width:none}.cin{display:grid;gap:10px}.cvlist{display:flex;flex-direction:column;gap:12px;max-height:56vh;overflow:auto;padding:12px 2px;margin:8px 0}.cvlist.fam{max-height:420px}.bub{max-width:85%;padding:14px 18px;border-radius:18px;font-size:1.3rem;line-height:1.45;background:var(--bg);border:2px solid var(--line)}.bub.c{align-self:flex-start;border-color:var(--teal)}.bub.v{align-self:flex-end;background:var(--teal);color:#fff;border-color:var(--teal)}.bmeta{font-size:.8rem;opacity:.75;margin-top:6px}.bact{margin-top:10px}.fam .bub{font-size:1rem}.cin textarea{font-size:1.4rem;min-height:4em}
 .cfoot button{font-size:1.1rem}
 .alert.warn{background:var(--warn);color:var(--bg)}.alert.warn button{color:var(--warn)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -201,7 +201,7 @@ const LEVELS=[['1','Autonomia assistida','Mobilidade preservada, participação 
 const INSTR=[['MoCA ou MEEM','Capacidade cognitiva'],['CDR','Gravidade clínica da demência'],['Escala de Katz','Atividades básicas'],['Escala de Lawton','Atividades instrumentais'],['Timed Up and Go','Mobilidade e equilíbrio'],['MNA-SF','Risco nutricional'],['QoL-AD','Qualidade de vida'],['Escala de Zarit','Sobrecarga dos cuidadores']];
 
 // ---------- estado ----------
-const S={ativ:[],meds:[],doses:[],daily:[],vitals:[],events:[],week:[],occ:[],shifts:[],exp:[],tasks:[],people:[],mem:[],recados:[],alerts:[],cfg:[],conv:[],perfil:[],insights:[],dieta:[],insumos:[],preparos:[],notas:[],logs:[],apoio:[]};
+const S={ativ:[],meds:[],doses:[],daily:[],vitals:[],events:[],week:[],occ:[],shifts:[],exp:[],tasks:[],people:[],mem:[],recados:[],alerts:[],cfg:[],conv:[],perfil:[],insights:[],dieta:[],insumos:[],preparos:[],notas:[],logs:[],apoio:[],turnos:[]};
 let db=null,user=null,uid=null,assets=null,canWrite=true,loaded=new Set(),dbState='wait';
 let me=ls.get('who',null);
 const byId=(arr)=>Object.fromEntries(arr.map(x=>[x.id,x]));
@@ -264,10 +264,10 @@ let pending=false,raf=0;
 function schedule(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const a=document.activeElement;if(a&&a.closest&&a.closest('#app')&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!['checkbox','radio','file','button'].includes(a.type)){pending=true;return}render()})}
 document.addEventListener('focusout',()=>{if(pending){pending=false;setTimeout(schedule,50)}});
 const VIEWS={};const PAINEL=[['painel','Resumo'],['remedios','Remédios'],['dieta','Alimentação'],['rotina','Rotina'],['saude','Saúde'],['agenda','Agenda'],['escala','Agenda de apoio'],['contatos','Pessoas e contatos'],['historico','Histórico'],['limites','Limites e alertas'],['financas','Finanças'],['atividades','Atividades da Vilma'],['companheira','Mimo'],['memorias','Memórias'],['plano','Plano'],['ajustes','Aparelhos']];
-function route(){const h=location.hash.slice(1);if(VIEWS[h])return h;return me?.role==='vilma'?'inicio':me?.role==='cuidadora'?'cuidado':me?.view||'inicio'}
+function route(){const h=location.hash.slice(1);if(VIEWS[h])return h;return me?.role==='vilma'?'inicio':['cuidadora','familia'].includes(me?.role)?'cuidado':me?.view||'inicio'}
 function render(){
   const r=route();const inP=PAINEL.some(p=>p[0]===r)||r==='ficha';
-  const V=r==='inicio'||r==='conversa';document.body.className=V?'v':r==='tv'?'tv':'';document.documentElement.style.setProperty('--fs',ls.get('fs',1)*(V?1.35:1));
+  const V=r==='inicio'||r==='conversa'||r==='tv';document.body.className=r==='tv'?'v tvmode':V?'v':'';document.documentElement.style.setProperty('--fs',ls.get('fs',1)*(r==='tv'?1.5:V?1.35:1));
   $('#nav').innerHTML=[['inicio','Vilma'],['cuidado','Cuidado do dia'],['painel','Painel da família'],['tv','Modo TV']].map(([k,n])=>`<a href="#${k}" ${(k===r||(k==='painel'&&inP))?'aria-current="page"':''}>${n}</a>`).join('');
   $('#who').innerHTML=me?`<span>${esc(me.name)}</span> <button data-a="who">Trocar</button>`:`<button data-a="who">Quem é você?</button>`;
   $('#sub').hidden=!inP;
@@ -296,7 +296,7 @@ VIEWS.inicio=()=>{
   const done=sl.filter(s=>slotState(s,td)==='ok').length;
   let medHtml;
   if(!sl.length)medHtml=`<h2>Remédios</h2><p class="mut">A lista de remédios ainda não foi cadastrada pela família.</p>`;
-  else if(pend.length){const s=pend[0];medHtml=`<h2>Hora do remédio</h2><div class="med"><span class="tag ${slotState(s,td)==='late'?'late':'now'}">${esc(s.t)}</span><div class="nm">${esc(s.m.name)}</div><div style="font-size:1.3rem">${esc(s.m.dose||'')}</div>${s.m.instr?`<div class="mut">${esc(s.m.instr)}</div>`:''}<button class="vbig pri" data-a="medflow" data-k="${esc(s.key)}">Vamos tomar o remédio</button></div>${pend.length>1?`<p><b>Depois deste, mais ${pend.length-1} remédio(s).</b></p>`:''}`}
+  else if(pend.length){const s=pend[0];medHtml=`<h2>Hora do remédio</h2>${medImgs(s.m).length?`<div class="cimgs">${medImgs(s.m).map(x=>`<figure><img src="${esc(x.src)}" alt="${esc(x.cap)}" style="max-height:160px;max-width:45%"><figcaption>${esc(x.cap)}</figcaption></figure>`).join('')}</div>`:''}<div class="med"><span class="tag ${slotState(s,td)==='late'?'late':'now'}">${esc(s.t)}</span><div class="nm">${esc(s.m.name)}</div><div style="font-size:1.3rem">${esc(s.m.dose||'')}</div>${s.m.instr?`<div class="mut">${esc(s.m.instr)}</div>`:''}<button class="vbig pri" data-a="medflow" data-k="${esc(s.key)}">Vamos tomar o remédio</button></div>${pend.length>1?`<p><b>Depois deste, mais ${pend.length-1} remédio(s).</b></p>`:''}`}
   else medHtml=`<h2>Remédios</h2><p style="font-size:1.4rem"><b>Tudo certo até agora.</b> ${done} de ${sl.length} tomados hoje.</p>${next?`<p>Próximo às <b>${esc(next.t)}</b>: ${esc(next.m.name)}</p>`:''}`;
   if(miss.length)medHtml+=`<p class="small" style="border-top:1px solid var(--line);padding-top:8px">Remédio das ${miss.map(s=>esc(s.t)).join(', ')} não foi marcado. <b>Não tome agora por conta própria:</b> fale com quem cuida de você. A família já foi avisada.</p>`;
   const ev=eventsOn(td),rec=recentRecados();
@@ -309,6 +309,8 @@ VIEWS.inicio=()=>{
      <div class="list"><div><b>Manhã</b><br>${esc(w.m||'Livre')}</div><div><b>Tarde</b><br>${esc(w.t||'Livre')}</div><div><b>Noite</b><br>${esc(w.n||'Livre')}</div></div>
      ${ev.length?`<h3 style="margin-top:1em">Compromissos</h3>`+ev.map(e=>`<div class="row" style="padding:6px 0"><span><b>${esc(e.time||'')}</b> ${esc(e.title)}${e.local?' · '+esc(e.local):''}${evMarks(e).find(k=>k.k==='sair')?`<br><span class="small">Sair às ${esc(hmOf(evMarks(e).find(k=>k.k==='sair').min))}</span>`:''}</span>${e['d_'+td]?'<span class="tag ok sp">Feito</span>':`<button class="sp" data-a="evdone" data-id="${esc(e.id)}">Já fiz</button>`}</div>`).join(''):''}
    </section>
+   ${mealsCard()}
+   ${weekCard()}
    <section class="card"><h2>Água</h2><p style="font-size:1.3rem">Hoje: <b>${dm.agua||0}</b> copo(s)</p><button class="vbig sun" data-a="agua" data-d="1">Bebi um copo de água</button></section>
    <section class="card"><h2>Como você está?</h2><div class="moods">${MOODS.map(([n,l])=>`<button data-a="moodv" data-n="${n}" aria-pressed="${dm.humorV===n}">${face(n)}<span>${l}</span></button>`).join('')}</div>${dm.humorV?`<p>Obrigado por contar!</p>`:''}</section>
    <section class="card"><h2>Recados da família</h2>${rec.length?rec.map(r=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="font-size:1.3rem">${esc(r.text)}</div><div class="mut small">${esc(r.by)}, ${esc(dShort(r.date))} às ${esc(at(r.at))}</div></div>`).join(''):`<p class="mut">Nenhum recado novo.</p>`}${rec.length?`<button data-a="readrec" style="margin-top:8px">Ler os recados em voz alta</button>`:''}</section>
@@ -319,7 +321,7 @@ VIEWS.inicio=()=>{
 };
 
 // --- Modo TV
-VIEWS.tv=()=>{
+VIEWS.tvOld=()=>{
   const d=new Date(),td=today(),sl=slots(td),w=weekDay(d),pk=perKey(d.getHours());
   const n=nowMin(),pend=sl.filter(s=>{const st=slotState(s,td);return st==='now'||(st==='late'&&n<=tMin(s.t)+120)});
   const done=sl.filter(s=>slotState(s,td)==='ok').length;
@@ -340,8 +342,8 @@ VIEWS.cuidado=()=>{
   const td=today(),d=new Date(),dm=byId(S.daily)[td]||{},sl=slots(td),dd=byId(S.doses);
   return `<main><div class="wrap">${alertBanner()}
   <div class="row" style="margin-bottom:14px"><h1 style="margin:0">Diário de hoje</h1><span class="mut">${DIAS[d.getDay()]}, ${dLong(d)}</span><button class="sp" data-a="copyday">Copiar relatório do dia</button></div>
-  <div class="grid">
-   <section class="card"><h2>Remédios de hoje</h2>${sl.length?sl.map(s=>{const st=slotState(s,td),x=dd[s.key];return `<div class="slot"><span class="t">${esc(s.t)}</span><div class="d"><b>${esc(s.m.name)}</b> ${esc(s.m.dose||'')}${s.m.instr?`<div class="small mut">${esc(s.m.instr)}</div>`:''}${x?`<div class="small">${esc(STL[st][0])} às ${esc(at(x.at))} por ${esc(x.by)}${x.witness?' · confirmado por '+esc(x.witness):x.selfReport?' · sem testemunha':''}</div>`:''}</div><span class="tag ${STL[st][1]}">${STL[st][0]}</span>${x?`<button data-a="undose" data-k="${esc(s.key)}">Desfazer</button>`:`<button class="pri" data-a="dose" data-k="${esc(s.key)}" data-m="${esc(s.m.id)}" data-t="${esc(s.t)}" data-s="tomado">Confirmar</button><button data-a="dose" data-k="${esc(s.key)}" data-m="${esc(s.m.id)}" data-t="${esc(s.t)}" data-s="recusou">Recusou</button>`}</div>`}).join(''):`<div class="empty">Nenhum remédio cadastrado. A família cadastra em Painel, Remédios.</div>`}
+  <div class="grid">${turnoCard()}
+   <section class="card"><h2>Remédios de hoje</h2>${sl.length?sl.map(s=>{const st=slotState(s,td),x=dd[s.key];return `<div class="slot"><span class="t">${esc(s.t)}</span><div class="d">${medImgs(s.m).length?`<div>${medThumbs(s.m)}</div>`:''}<b>${esc(s.m.name)}</b> ${esc(s.m.dose||'')}${s.m.instr?`<div class="small mut">${esc(s.m.instr)}</div>`:''}${x?`<div class="small">${esc(STL[st][0])} às ${esc(at(x.at))} por ${esc(x.by)}${x.witness?' · confirmado por '+esc(x.witness):x.selfReport?' · sem testemunha':''}</div>`:''}</div><span class="tag ${STL[st][1]}">${STL[st][0]}</span>${x?`<button data-a="undose" data-k="${esc(s.key)}">Desfazer</button>`:`<button class="pri" data-a="dose" data-k="${esc(s.key)}" data-m="${esc(s.m.id)}" data-t="${esc(s.t)}" data-s="tomado">Confirmar</button><button data-a="dose" data-k="${esc(s.key)}" data-m="${esc(s.m.id)}" data-t="${esc(s.t)}" data-s="recusou">Recusou</button>`}</div>`}).join(''):`<div class="empty">Nenhum remédio cadastrado. A família cadastra em Painel, Remédios.</div>`}
    <p class="small mut">Em caso de dúvida sobre uma dose já tomada, não repita. Siga a orientação do médico ou farmacêutico.</p></section>
    <section class="card"><h2>Atividades</h2><div style="display:grid;gap:8px">${CHECKS.map(([k,l])=>`<label class="tog ${dm[k]?'on':''}"><input type="checkbox" data-a="chk" data-k="${k}" ${dm[k]?'checked':''}><span>${l}</span></label>`).join('')}</div>
    <label style="display:grid;gap:4px;margin-top:12px"><b>O que foi feito (atividades, passeio, visita)</b><input data-f="ativ" value="${esc(dm.ativ||'')}" placeholder="Ex.: dominó com a neta, caminhada de 20 min"></label></section>
@@ -380,7 +382,7 @@ VIEWS.painel=()=>{
    ${tile('Gastos do mês',brl(k.spent),k.plan?'de '+brl(k.plan)+' orçados':'',k.plan?k.spent/k.plan*100:null,k.plan&&k.spent>k.plan?'badk':'')}
   </div>
   <div class="grid">
-   <section class="card"><h2>Remédios de hoje</h2>${sl.length?sl.map(s=>{const st=slotState(s,td),x=dd[s.key];return `<div class="slot"><span class="t">${esc(s.t)}</span><div class="d"><b>${esc(s.m.name)}</b> <span class="mut">${esc(s.m.dose||'')}</span>${x?`<div class="small mut">${esc(at(x.at))} · ${esc(x.by)}</div>`:''}</div><span class="tag ${STL[st][1]}">${STL[st][0]}</span></div>`}).join(''):`<div class="empty">Cadastre a lista atual de remédios em <a href="#remedios">Remédios</a>. O plano indica que a prescrição precisa ser confirmada pelo médico.</div>`}</section>
+   <section class="card"><h2>Remédios de hoje</h2>${sl.length?sl.map(s=>{const st=slotState(s,td),x=dd[s.key];return `<div class="slot"><span class="t">${esc(s.t)}</span><div class="d">${medImgs(s.m).length?`<div>${medThumbs(s.m)}</div>`:''}<b>${esc(s.m.name)}</b> <span class="mut">${esc(s.m.dose||'')}</span>${x?`<div class="small mut">${esc(at(x.at))} · ${esc(x.by)}</div>`:''}</div><span class="tag ${STL[st][1]}">${STL[st][0]}</span></div>`}).join(''):`<div class="empty">Cadastre a lista atual de remédios em <a href="#remedios">Remédios</a>. O plano indica que a prescrição precisa ser confirmada pelo médico.</div>`}</section>
    <section class="card"><h2>Doses nos últimos 14 dias</h2><div id="adh"></div></section>
    <section class="card"><h2>Próximos compromissos</h2>${up.length?`<div class="list">${up.map(e=>`<div><b>${esc(dShort(e.date))} ${esc(e.time||'')}</b> ${esc(e.title)} <span class="tag">${esc(ETYPES[e.type]||'')}</span>${e.who?`<div class="small mut">Acompanha: ${esc(e.who)}</div>`:''}</div>`).join('')}</div>`:`<div class="empty">Nada agendado. <a href="#agenda">Adicionar</a></div>`}</section>
    <section class="card"><h2>Últimas ocorrências</h2>${occ.length?`<div class="list">${occ.map(o=>`<div><span class="tag ${o.type==='queda'?'late':''}">${esc(OCC[o.type]||o.type)}</span> <b>${esc(dShort(o.date))}</b><div>${esc(o.text)}</div><div class="small mut">${esc(o.by)}</div></div>`).join('')}</div>`:`<div class="empty">Nenhuma ocorrência registrada.</div>`}</section>
@@ -552,7 +554,7 @@ function chooseWho(){
 const ACT={
   who:chooseWho,close:closeModal,
   pick(b){const id=b.dataset.id;if(id==='_tv'){me={pid:'tv',name:'TV da sala',role:'tv',view:'tv'};ls.set('who',me);closeModal();location.hash='tv';return}
-    const p=S.people.find(x=>x.id===id);me={pid:p.id,name:p.name,role:p.role,view:p.role==='vilma'?'inicio':p.role==='cuidadora'?'cuidado':'painel'};ls.set('who',me);closeModal();location.hash=me.view;render()},
+    const p=S.people.find(x=>x.id===id);me={pid:p.id,name:p.name,role:p.role,view:p.role==='vilma'?'inicio':['cuidadora','familia'].includes(p.role)?'cuidado':'painel'};ls.set('who',me);closeModal();location.hash=me.view;render()},
   fs(b){const v=Math.min(1.6,Math.max(.85,(ls.get('fs',1))+(+b.dataset.d)*.1));ls.set('fs',v);render()},
   dose(b){confirmDose(b.dataset.k,b.dataset.m,b.dataset.t,b.dataset.s)},
   undose(b){const x=byId(S.doses)[b.dataset.k];form({title:'Desfazer registro de dose',fields:[{k:'why',label:'Motivo',type:'textarea',ph:'Ex.: confirmado por engano'}],extra:`<p>Registro atual: ${esc(x?.status)} às ${esc(at(x?.at))} por ${esc(x?.by)}.</p>`,submit:async o=>{await addDoc('occ',stamp({date:today(),type:'med',text:'Registro de dose desfeito ('+b.dataset.k.slice(11)+'): '+(o.why||'sem motivo')}));return delDoc('doses/'+b.dataset.k,'Registro desfeito')}})},
@@ -630,7 +632,7 @@ function say(text){if(ls.get('mute',false)||!text)return;const r=ls.get('rate',0
 function hush(){try{tts&&tts.stop().catch(()=>{})}catch(e){}try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
 function stopMic(){try{dict&&dict.active()&&dict.stop().catch(()=>{})}catch(e){}}
 function coach(s){C=s;const o=$('#coach');
-  o.innerHTML=`<div class="cbox">${s.img?`<img class="cimg" src="${esc(s.img)}" alt="Foto da memória">`:''}<p class="csay" id="csay"></p>${s.sub?`<p class="csub" id="csub"></p>`:''}
+  o.innerHTML=`<div class="cbox">${s.img?`<img class="cimg" src="${esc(s.img)}" alt="Foto da memória">`:''}${s.imgs&&s.imgs.length?`<div class="cimgs">${s.imgs.map(x=>`<figure><img src="${esc(x.src)}" alt="${esc(x.cap)}"><figcaption>${esc(x.cap)}</figcaption></figure>`).join('')}</div>`:''}<p class="csay" id="csay"></p>${s.sub?`<p class="csub" id="csub"></p>`:''}
   ${s.input?`<div class="cin"><textarea id="cans" placeholder="Fale ou escreva aqui"></textarea><div class="cch">${dict?`<button class="vbig sun" data-ci="mic" id="micb">Falar a resposta</button>`:''}<button class="vbig pri" data-ci="send">Responder</button></div></div>`:''}
   <div class="cch">${(s.choices||[]).map((c,i)=>`<button class="vbig ${c.cls||''}" data-ci="${i}" ${c.on?'aria-pressed="true"':''}>${esc(c.label)}</button>`).join('')}</div>
   <div class="row cfoot"><button data-ci="again">Ouvir de novo</button>${s.hint?`<button data-ci="hint">Me dá uma dica</button>`:''}<button class="sp" data-ci="close">${esc(s.closeLabel||'Fechar')}</button></div></div>`;
@@ -651,15 +653,15 @@ function saveAtiv(d){if(!db)return;addDoc('ativ',stamp({date:today(),...d}));if(
 
 // --- lembrete interativo de remédio
 function medFlow(key){
-  const s=slots(today()).find(x=>x.key===key);if(!s)return;const nm=s.m.name,ds=s.m.dose||'',ins=s.m.instr?' '+s.m.instr+'.':'';
+  const s=slots(today()).find(x=>x.key===key);if(!s)return;const imgs=medImgs(s.m),nm=s.m.name,ds=s.m.dose||'',ins=s.m.instr?' '+s.m.instr+'.':'';
   const save=async extra=>{try{const ex=await db.doc('doses/'+key).get();if(ex.exists){coach({text:`Este remédio já estava marcado como tomado às ${at(ex.data().at)}. Não tome de novo.`,choices:[{label:'Entendi',cls:'pri',fn:closeCoach}]});return false}}catch(e){}
     const ok=await setDoc('doses/'+key,stamp({date:today(),medId:s.m.id,time:s.t,status:'tomado',...extra}));if(ok)closeAlert('late_'+key);return ok};
   const thanks=t=>coach({text:t,choices:[{label:'Ok',cls:'pri',fn:closeCoach}]});
   const witness=()=>{const here=presentNow().flatMap(a=>a.pids||[]);const ppl=S.people.filter(p=>p.role!=='vilma'&&USERS.includes(p.role)).sort((a,b)=>here.includes(b.id)-here.includes(a.id)).slice(0,8);coach({text:'Tem alguém aí com você agora?',choices:[{label:'Sim, tem alguém',cls:'pri',fn:()=>coach({text:'Peça para a pessoa tocar no nome dela, para confirmar que você tomou.',choices:[...ppl.map(p=>({label:p.name,fn:async()=>{if(await save({witness:p.name,selfReport:true}))thanks(`Obrigado, ${p.name}! Remédio registrado.`)}})),{label:'Outra pessoa',fn:async()=>{if(await save({witness:'outra pessoa',selfReport:true}))thanks('Obrigada! Remédio registrado.')}}]})},
       {label:'Não, estou sozinha',fn:async()=>{if(await save({selfReport:true,witness:''})){raise('conferir',`Vilma disse que tomou ${nm} das ${s.t} sozinha. Vale conferir.`);thanks('Muito bem, Vilma! Anotei que você tomou. Vou avisar a família.')}}}]})};
   const unsure=()=>{raise('duvida',`Vilma não sabe se tomou ${nm} das ${s.t}.`);coach({text:'Tudo bem. Não tome de novo agora. Já avisei a família para conferir com você.',choices:[{label:'Entendi',cls:'pri',fn:closeCoach}]})};
-  const take=()=>coach({text:`Pegue o ${nm}: ${ds}.${ins}\nQuando tomar, toque em "Pronto, tomei".`,choices:[{label:'Pronto, tomei',cls:'pri',fn:witness},{label:'Não encontro o remédio',fn:()=>{raise('ajuda_remedio',`Vilma não encontrou ${nm} das ${s.t}.`);coach({text:'Não se preocupe. Avisei a família para ajudar você.',choices:[{label:'Entendi',cls:'pri',fn:closeCoach}]})}},{label:'Agora não quero',fn:()=>coach({text:'Tudo bem. Posso avisar a família que você não quis tomar agora?',choices:[{label:'Pode avisar',cls:'pri',fn:async()=>{try{const ex=await db.doc('doses/'+key).get();if(!ex.exists)await db.doc('doses/'+key).set(stamp({date:today(),medId:s.m.id,time:s.t,status:'recusou',selfReport:true}))}catch(e){}raise('recusa',`Vilma não quis tomar ${nm} das ${s.t}.`);closeAlert('late_'+key);thanks('Combinado. A família vai conversar com você.')}},{label:'Vou tomar sim',fn:take}]})}]});
-  coach({text:`Vilma, está na hora do remédio das ${s.t}.\n${nm}: ${ds}.`,sub:s.m.instr||'',say:`Vilma, está na hora do remédio das ${s.t}. ${nm}, ${ds}.${ins} Você já tomou?`,choices:[{label:'Vou tomar agora',cls:'pri',fn:take},{label:'Já tomei',fn:witness},{label:'Não sei se tomei',fn:unsure}]});
+  const take=()=>coach({imgs,text:`Pegue o ${nm}: ${ds}.${ins}\nQuando tomar, toque em "Pronto, tomei".`,choices:[{label:'Pronto, tomei',cls:'pri',fn:witness},{label:'Não encontro o remédio',fn:()=>{raise('ajuda_remedio',`Vilma não encontrou ${nm} das ${s.t}.`);coach({text:'Não se preocupe. Avisei a família para ajudar você.',choices:[{label:'Entendi',cls:'pri',fn:closeCoach}]})}},{label:'Agora não quero',fn:()=>coach({text:'Tudo bem. Posso avisar a família que você não quis tomar agora?',choices:[{label:'Pode avisar',cls:'pri',fn:async()=>{try{const ex=await db.doc('doses/'+key).get();if(!ex.exists)await db.doc('doses/'+key).set(stamp({date:today(),medId:s.m.id,time:s.t,status:'recusou',selfReport:true}))}catch(e){}raise('recusa',`Vilma não quis tomar ${nm} das ${s.t}.`);closeAlert('late_'+key);thanks('Combinado. A família vai conversar com você.')}},{label:'Vou tomar sim',fn:take}]})}]});
+  coach({imgs,text:`Vilma, está na hora do remédio das ${s.t}.\n${nm}: ${ds}.`,sub:s.m.instr||'',say:`Vilma, está na hora do remédio das ${s.t}. ${nm}, ${ds}.${ins} Você já tomou?`,choices:[{label:'Vou tomar agora',cls:'pri',fn:take},{label:'Já tomei',fn:witness},{label:'Não sei se tomei',fn:unsure}]});
 }
 
 // --- orientação do dia
@@ -785,10 +787,11 @@ const COMP_TASK={
   manha:'É de manhã e você começa a conversa do dia. Cumprimente Vilma pelo nome, diga o dia da semana, a data e que é de manhã, conte o principal da programação de hoje e, se houver, um recado da família. Termine com uma pergunta simples. No máximo 4 frases.',
   tarde:'É de tarde e você puxa conversa. Escolha UM convite olhando as METAS DA SEMANA: se faltam atividades de estimulação, convide para um jogo ou para relembrar uma história (use [CONVITE]); senão, lembre o que está na programação ou sugira ligar para alguém da família. Se ela bebeu menos de 4 copos de água hoje, lembre com delicadeza. No máximo 3 frases.',
   noite:'É noite. Pergunte com carinho como foi o dia, lembrando uma coisa boa que aconteceu hoje pelos registros, e conte o que tem amanhã. No máximo 3 frases.',
-  msg:'Responda à última mensagem de Vilma na conversa.'};
+  msg:'Responda à última mensagem de Vilma na conversa.',
+  nova:'Vilma começou uma conversa nova. Cumprimente-a pelo nome e pergunte, de forma simples, sobre o que ela quer conversar. No máximo 2 frases.'};
 function compCtx(){const c=compCfg(),g=weekGoals();
   const facts=S.perfil.filter(f=>f.status!=='descartado').map(f=>`- (${CAT[f.cat]||'Outros'}) ${f.text}`).join('\n');
-  const conv=S.conv.slice().sort((a,b)=>(a.at||'').localeCompare(b.at||'')).slice(-30).map(m=>`[${dShort(m.date)} ${at(m.at)}] ${m.who==='v'?'Vilma':'Mimo'}: ${m.text}`).join('\n');
+  const conv=curConv().slice(-30).map(m=>`[${dShort(m.date)} ${at(m.at)}] ${m.who==='v'?'Vilma':'Mimo'}: ${m.text}`).join('\n');
   return `${ctxText()}
 SOBRE A VILMA (escrito pela família): ${c.sobre||'não preenchido'}
 INTERESSES: ${c.interesses||'não preenchido'}
@@ -829,11 +832,11 @@ async function proactive(){if(me?.role!=='vilma'||!db||!sample||!canWrite||!load
     try{if((await db.doc('conv/'+id).get()).exists)return}catch(e){return}
     await compReply(k,id);return}}
 setInterval(()=>{if(['inicio','conversa'].includes(route()))proactive()},60000);
-function lastComp(){return S.conv.filter(m=>m.who==='c').sort((a,b)=>(b.at||'').localeCompare(a.at||''))[0]}
-const bubble=(m,acts=true)=>`<div class="bub ${m.who==='v'?'v':'c'}"><div>${esc(m.text)}</div>${acts?(m.acts||[]).map((a,i)=>a.t==='recado'?(a.state==='pendente'?`<div class="bact"><p>Mandar para <b>${esc(a.to)}</b>: “${esc(a.text)}”?</p><div class="row"><button class="pri" data-a="cv_rec" data-id="${esc(m.id)}" data-i="${i}" data-ok="1">Sim, enviar</button><button data-a="cv_rec" data-id="${esc(m.id)}" data-i="${i}" data-ok="0">Não enviar</button></div></div>`:`<div class="bact small">${a.state==='enviado'?'Recado enviado para '+esc(a.to)+'.':'Recado não enviado.'}</div>`)
+function lastComp(){return curConv().filter(m=>m.who==='c').pop()}
+const bubble=(m,acts=true)=>m.who==='s'?`<div class="small mut" style="text-align:center">— conversa encerrada · ${esc(dShort(m.date))} ${esc(at(m.at))} —</div>`:`<div class="bub ${m.who==='v'?'v':'c'}"><div>${esc(m.text)}</div>${acts?(m.acts||[]).map((a,i)=>a.t==='recado'?(a.state==='pendente'?`<div class="bact"><p>Mandar para <b>${esc(a.to)}</b>: “${esc(a.text)}”?</p><div class="row"><button class="pri" data-a="cv_rec" data-id="${esc(m.id)}" data-i="${i}" data-ok="1">Sim, enviar</button><button data-a="cv_rec" data-id="${esc(m.id)}" data-i="${i}" data-ok="0">Não enviar</button></div></div>`:`<div class="bact small">${a.state==='enviado'?'Recado enviado para '+esc(a.to)+'.':'Recado não enviado.'}</div>`)
    :a.t==='convite'?`<div class="bact"><button class="pri" data-a="${a.a==='jogos'?'c_games':a.a==='memorias'?'c_mems':'c_day'}">${a.a==='jogos'?'Vamos jogar':a.a==='memorias'?'Vamos relembrar':'Como é o meu dia'}</button></div>`:'').join(''):''}<div class="bmeta">${m.who==='v'?esc(m.by==='Vilma'?'Você':m.by||'Você'):'Mimo'} · ${esc(dShort(m.date))} ${esc(at(m.at))}</div></div>`;
-VIEWS.conversa=()=>{const ms=S.conv.slice().sort((a,b)=>(a.at||'').localeCompare(b.at||'')).slice(-40);
-  return `<main><div class="wrap"><section class="card"><div class="row"><h1 style="margin:0">Conversa com o Mimo</h1><a class="sp" href="#inicio" style="font-weight:700">Voltar ao início</a></div>
+VIEWS.conversa=()=>{const ms=curConv().slice(-40);
+  return `<main><div class="wrap"><section class="card"><div class="row"><h1 style="margin:0">Conversa com o Mimo</h1><span class="sp row"><button data-a="cv_nova">Nova conversa</button><button class="bad" data-a="cv_fim">Terminar conversa</button></span></div>
   <div class="cvlist" id="cvlist">${ms.length?ms.map(m=>bubble(m)).join(''):`<div class="bub c"><div>Olá, Vilma! Eu sou o Mimo. Pode falar comigo quando quiser.</div></div>`}${convBusy?'<div class="bub c"><div>…</div></div>':''}</div>
   <div class="cin"><textarea id="cvin" placeholder="Fale ou escreva aqui"></textarea><div class="cch">${dict?`<button class="vbig sun" data-a="cv_mic" id="cvmic">Falar</button>`:''}<button class="vbig pri" data-a="cv_send">Enviar</button></div></div>
   <div class="row" style="margin-top:10px">${['Estou bem','Como é o meu dia?','Vamos jogar','Quero mandar um recado'].map(q=>`<button data-a="cv_q" data-q="${esc(q)}">${esc(q)}</button>`).join('')}<button data-a="cv_again">Ouvir de novo</button></div>
@@ -862,7 +865,7 @@ VIEWS.companheira=()=>{const c=compCfg(),g=weekGoals(),ins=S.insights.slice().so
   </div></div></main>`};
 async function weekInsight(){if(!sample){toast('A IA não está disponível neste aparelho.');return}
   const d7=last(7),dm=byId(S.daily);toast('Preparando o resumo…');
-  const conv=S.conv.filter(m=>d7.includes(m.date)).sort((a,b)=>(a.at||'').localeCompare(b.at||'')).map(m=>`${m.who==='v'?'Vilma':'Mimo'}: ${m.text}`).join('\n').slice(-30000);
+  const conv=S.conv.filter(m=>m.who!=='s'&&d7.includes(m.date)).sort((a,b)=>(a.at||'').localeCompare(b.at||'')).map(m=>`${m.who==='v'?'Vilma':'Mimo'}: ${m.text}`).join('\n').slice(-30000);
   const reg=d7.map(d=>{const x=dm[d]||{};return `${dShort(d)}: humor ${x.humorV||x.humor||'-'}, cognitiva ${x.cog?'sim':'não'}, física ${x.fis?'sim':'não'}, convivência ${x.soc?'sim':'não'}, água ${x.agua||0}${x.obs?', obs: '+x.obs:''}`}).join('\n');
   const atv=S.ativ.filter(a=>d7.includes(a.date)).map(a=>`${dShort(a.date)} ${a.kind}: ${a.title||''}${a.score!=null?' ('+a.score+')':''}`).join('\n');
   try{const {text}=await sample(`Você escreve para os filhos de Vilma (86 anos) o resumo semanal do Mimo do Vilma 360, à luz do Plano de Qualidade de Vida (cognição, corpo, emoções e convivência, saúde, segurança). Português do Brasil, até 8 frases curtas, sem markdown. Diga: como ela esteve (ânimo, interesse), o que ela gostou ou contou de importante, pessoas que mencionou, sinais que merecem atenção (sem diagnóstico), e 2 sugestões práticas para a família na próxima semana. Preserve a privacidade: não copie falas longas. Use só os dados abaixo.\n\nREGISTROS DO DIA:\n${reg}\n\nATIVIDADES:\n${atv||'nenhuma'}\n\nCONVERSAS:\n${conv||'nenhuma'}`,{cache:false});
@@ -962,19 +965,20 @@ function logAll(){const meds=byId(S.meds),o=[];const P=(at,by,text,kind,x={})=>a
   for(const x of S.preparos)P(x.at,x.by,`Preparo de ${x.nome}. Estoque informado: ${Object.entries(x.estoque||{}).map(([k,v])=>(S.insumos.find(i=>i.id===k)?.nome||k)+' '+num(v)).join(', ')||'nenhum'}`,'alimentacao');
   for(const n of S.notas)P(n.at,n.by,`${n.kind==='audio'?'Áudio':n.kind==='video'?'Vídeo':n.kind==='foto'?'Foto':'Nota'}${n.pid?' sobre '+pName(n.pid):''}: ${n.text||''}`,'nota',{media:n.asset?n:null,pid:n.pid});
   for(const x of S.logs)P(x.at,x.by,x.text,'cadastro');
+  for(const t of S.turnos){P(t.inicio,t.name,`Início do turno${t.prev?' (previsto '+t.prev+')':''}`,'turno');if(t.fim)P(t.fim,t.name,`Fim do turno${t.obs?': '+t.obs:''}`,'turno')}
   for(const r of S.recados)P(r.at,r.by,`Recado para a Vilma: ${r.text}`,'recado');
   for(const m of S.mem)P(m.at,m.by,`Memória enviada: ${m.title}`,'memoria');
   for(const e of S.events)for(const [k,v] of Object.entries(e))if(k.startsWith('d_')&&v&&v.at)P(v.at,v.by,`Marcou como feito: ${e.title} (${dShort(k.slice(2))})`,'agenda');
   for(const d of S.daily)if(d.lastAt)P(d.lastAt,d.lastBy,`Atualizou o diário de ${dShort(d.date||d.id)}`,'diario');
   return o.sort((a,b)=>b.at.localeCompare(a.at))}
-const LOGK={remedio:'Remédios',saude:'Saúde',ocorrencia:'Ocorrências',alimentacao:'Alimentação',nota:'Notas, áudios e vídeos',cadastro:'Cadastros',recado:'Recados',memoria:'Memórias',agenda:'Agenda',diario:'Diário'};
+const LOGK={turno:'Turnos',remedio:'Remédios',saude:'Saúde',ocorrencia:'Ocorrências',alimentacao:'Alimentação',nota:'Notas, áudios e vídeos',cadastro:'Cadastros',recado:'Recados',memoria:'Memórias',agenda:'Agenda',diario:'Diário'};
 const logRow=l=>`<div><div class="row"><b>${esc(dShort(l.at.slice(0,10)))} ${esc(at(l.at))}</b><span class="tag">${esc(LOGK[l.kind]||'')}</span><span>${esc(l.by)}</span></div><div>${esc(l.text)}</div>${l.media?mediaHtml(l.media,'photo'):''}</div>`;
 
 // ---------- telas ----------
 VIEWS.remedios=()=>{const days=last(14),dd=byId(S.doses),A=isAdmin();
   return `<main><div class="wrap"><div class="row"><h1 style="margin:0">Remédios</h1>${A?'<button class="pri sp" data-a="med">Adicionar remédio</button>':''}</div>
   <p class="mut">Lista única de medicamentos (IE04.02), cadastrada pelos filhos. Cada horário vira uma dose confirmada com o nome de quem confirmou. O estoque é estimado pelo que foi prescrito desde a última contagem, e os filhos recebem um aviso de compra com a antecedência escolhida.</p>${onlyAdmin()}
-  <div class="grid">${S.meds.length?S.meds.map(m=>{const s=medStock(m);return `<section class="card"><div class="row"><h3 style="margin:0">${esc(m.name)}</h3>${m.active===false?'<span class="tag">Suspenso</span>':''}${s?.buy?'<span class="tag late">Comprar</span>':''}</div><p><b>${esc(m.dose||'')}</b> · ${esc((m.times||[]).join(', '))}</p>
+  <div class="grid">${S.meds.length?S.meds.map(m=>{const s=medStock(m);return `<section class="card"><div class="row"><h3 style="margin:0">${esc(m.name)}</h3>${m.active===false?'<span class="tag">Suspenso</span>':''}${s?.buy?'<span class="tag late">Comprar</span>':''}</div>${medImgs(m).length?`<div style="margin:8px 0">${medThumbs(m)}</div>`:''}<p><b>${esc(m.dose||'')}</b> · ${esc((m.times||[]).join(', '))}</p>
    <p class="small">${m.from?'Início '+esc(dShort(m.from)):''}${m.until?' · fim '+esc(dShort(m.until)):' · uso contínuo'}</p>${m.instr?`<p>${esc(m.instr)}</p>`:''}${m.presc?`<p class="small mut">Prescrito por ${esc(m.presc)}</p>`:''}
    <p><b>Estoque:</b> ${esc(stockTxt(s,m.unit))}${s?`<br><span class="small mut">Contado em ${esc(dShort(m.stockAt.slice(0,10)))} · aviso com ${esc(m.alertDays||7)} dias de antecedência</span>`:''}</p>
    <p class="small mut">Cadastrado por ${esc(m.createdBy||m.updBy||'?')}${m.createdAt?' em '+esc(dShort(m.createdAt.slice(0,10)))+' às '+esc(at(m.createdAt)):''}${m.updAt&&m.updAt!==m.createdAt?` · alterado por ${esc(m.updBy)} em ${esc(dShort(m.updAt.slice(0,10)))} às ${esc(at(m.updAt))}`:''}</p>
@@ -1037,11 +1041,12 @@ Object.assign(ACT,{
   cgroup(b){VIEWS.contatos.g=b.dataset.g;render()},
   ficha(b){VIEWS.ficha.id=b.dataset.id;ls.set('ficha',b.dataset.id);location.hash='ficha'},
   med(b){if(!isAdmin())return;const m=S.meds.find(x=>x.id===b.dataset.id)||{};form({title:m.id?'Editar remédio':'Novo remédio',fields:[{k:'name',label:'Nome do remédio',value:m.name,req:true},{k:'dose',label:'Dose',value:m.dose,ph:'Ex.: 1 comprimido de 10 mg'},{k:'times',label:'Horários (separados por vírgula)',value:(m.times||[]).join(', '),req:true,ph:'08:00, 20:00'},{k:'instr',label:'Orientação especial',value:m.instr,ph:'Ex.: tomar após o café da manhã'},{k:'presc',label:'Quem prescreveu',value:m.presc},{k:'from',label:'Início',type:'date',value:m.from||today()},{k:'dias',label:'Duração em dias (deixe vazio se for contínuo ou se preencher o fim)',type:'number',value:''},{k:'until',label:'Fim',type:'date',value:m.until||''},
-    {k:'perDose',label:'Unidades por dose',type:'number',value:m.perDose??1},{k:'unit',label:'Unidade',value:m.unit||'comprimidos',ph:'comprimidos, gotas, ml, sachês'},{k:'qty',label:m.id?'Estoque (só preencha se contou agora)':'Estoque atual (quantas unidades tem em casa)',type:'number',value:m.id?'':''},{k:'alertDays',label:'Avisar para comprar com quantos dias de antecedência',type:'number',value:m.alertDays??7}],
-    submit:o=>{const times=o.times.split(/[,;\s]+/).map(t=>t.trim()).filter(Boolean).map(t=>{const[h,mm]=t.replace('h',':').split(':');return pad(+h)+':'+pad(+(mm||0))}).filter(t=>/^\d\d:\d\d$/.test(t)&&tMin(t)<1440);if(!times.length){toast('Informe ao menos um horário, ex. 08:00');return false}
+    {k:'perDose',label:'Unidades por dose',type:'number',value:m.perDose??1},{k:'unit',label:'Unidade',value:m.unit||'comprimidos',ph:'comprimidos, gotas, ml, sachês'},{k:'qty',label:m.id?'Estoque (só preencha se contou agora)':'Estoque atual (quantas unidades tem em casa)',type:'number',value:m.id?'':''},{k:'alertDays',label:'Avisar para comprar com quantos dias de antecedência',type:'number',value:m.alertDays??7},{k:'fEmb',label:m.fotoEmb?'Trocar a foto da embalagem (opcional)':'Foto da embalagem',type:'file',accept:'image/*'},{k:'fComp',label:m.fotoComp?'Trocar a foto do comprimido (opcional)':'Foto do comprimido ou da dose',type:'file',accept:'image/*'}],extra:m.id?`<div>${medThumbs(m)}</div>`:'',
+    submit:async o=>{const times=o.times.split(/[,;\s]+/).map(t=>t.trim()).filter(Boolean).map(t=>{const[h,mm]=t.replace('h',':').split(':');return pad(+h)+':'+pad(+(mm||0))}).filter(t=>/^\d\d:\d\d$/.test(t)&&tMin(t)<1440);if(!times.length){toast('Informe ao menos um horário, ex. 08:00');return false}
+     for(const [k,f] of [['fotoEmb','fEmb'],['fotoComp','fComp']])if(o[f]&&o[f].size){try{const r=await upMedia(o[f]);o[k]={asset:r.asset,assetUrl:r.assetUrl}}catch(e){toast(e.message||'Não foi possível enviar a foto');return false}}
      let until=o.until;if(+o.dias>0&&!until)until=ymd(addD(pYmd(o.from||today()),+o.dias-1));const now=nowIso(),me_=me?.name||'';
      const d={...m,name:o.name,dose:o.dose,instr:o.instr,presc:o.presc,from:o.from,until,times,perDose:+o.perDose||1,unit:o.unit,alertDays:+o.alertDays||7,active:m.active!==false,updBy:me_,updAt:now};delete d.id;
-     if(o.qty!==''){d.qty=+String(o.qty).replace(',','.');d.stockAt=now}
+     if(o.qty!==''){d.qty=+String(o.qty).replace(',','.');d.stockAt=now}if(o.fotoEmb)d.fotoEmb=o.fotoEmb;if(o.fotoComp)d.fotoComp=o.fotoComp;delete d.fEmb;delete d.fComp;
      const what=m.id?['name','dose','instr','presc','from','until'].filter(k=>(m[k]||'')!==(d[k]||'')).map(k=>k+': '+(m[k]||'—')+' → '+(d[k]||'—')).concat(String(m.times)!==String(times)?['horários: '+(m.times||[]).join(', ')+' → '+times.join(', ')]:[]).concat(o.qty!==''?['estoque contado: '+o.qty]:[]).join('; ')||'sem mudanças de prescrição':'cadastro';
      d.hist=[...(m.hist||[]),{at:now,by:me_,what}].slice(-50);if(!m.id){d.createdBy=me_;d.createdAt=now}
      logAct(`${m.id?'Alterou':'Cadastrou'} o remédio ${o.name}: ${what}`);return m.id?setDoc('meds/'+m.id,d,'Remédio atualizado'):addDoc('meds',d,'Remédio cadastrado')}})},
@@ -1101,7 +1106,34 @@ async function adminWatch(){if(!db||!canWrite||!loaded.has('meds')||!loaded.has(
   const d2=ymd(addD(new Date(),-2));for(const v of S.vitals.filter(v=>v.date>=d2)){const t=vitalOut(v);if(t)await go('vit_'+v.id,'sensor',`${t} em ${dShort(v.date)} ${v.time||''}.`)}}
 setInterval(adminWatch,60000);setTimeout(adminWatch,20000);
 
+VIEWS.tv=()=>VIEWS.inicio()+`<p style="text-align:center"><a href="#inicio" style="color:inherit">Sair do modo TV</a></p>`;
 const memOk=()=>S.mem.filter(m=>m.status!=='pendente');
+const medImgs=m=>[[m.fotoEmb,'Embalagem'],[m.fotoComp,'Comprimido']].filter(([x])=>x&&(x.asset||x.assetUrl)).map(([x,c])=>({src:msrc(x),cap:c}));
+const medThumbs=m=>medImgs(m).map(x=>`<img src="${esc(x.src)}" alt="${esc(x.cap)}" title="${esc(x.cap)}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;margin-right:6px">`).join('');
+const sortedConv=()=>S.conv.slice().sort((a,b)=>(a.at||'').localeCompare(b.at||''));
+const curConv=()=>{const all=sortedConv();let i=-1;all.forEach((m,j)=>{if(m.kind==='fim')i=j});return all.slice(i+1)};
+const apoioNames=a=>(a.pids||[]).map(pName).filter(Boolean).join(' e ')||'?';
+function weekCard(){const days=Array.from({length:7},(_,i)=>ymd(addD(new Date(),i)));
+  return `<section class="card" style="grid-column:1/-1"><h2>Sua agenda</h2><div class="list">${days.map((d,i)=>{const ev=eventsOn(d),ap=apoioOn(d);return `<div><b style="font-size:1.25rem">${i===0?'Hoje':i===1?'Amanhã':esc(DIAS[pYmd(d).getDay()])}, ${esc(dShort(d).slice(4))}</b>
+   ${ap.length?`<div style="margin-top:4px">Com você: ${ap.map(a=>`<b>${esc(apoioNames(a))}</b> das ${esc(a.inicio)} às ${esc(a.fim)}`).join('; ')}</div>`:'<div class="mut">Ninguém escalado ainda</div>'}
+   ${ev.length?ev.map(e=>`<div style="margin-top:4px"><b>${esc(e.time||'')}</b> ${esc(e.title)}${e.local?' · '+esc(e.local):''}${e.dur?` · até ${esc(evEnd(e))}`:''}${evMarks(e).find(k=>k.k==='sair')?` · <span class="small">sair às ${esc(hmOf(evMarks(e).find(k=>k.k==='sair').min))}</span>`:''}${e.who?` · <span class="small">com ${esc(e.who)}</span>`:''}</div>`).join(''):''}</div>`}).join('')}</div></section>`}
+function mealsCard(){const td=today(),ms=S.dieta.filter(r=>mealOn(r,td)).sort((a,b)=>(a.hora||'').localeCompare(b.hora||''));if(!ms.length)return'';
+  return `<section class="card"><h2>Refeições de hoje</h2>${ms.map(r=>{const done=S.preparos.find(x=>x.date===td&&x.ref===r.id);return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">${r.asset?`<img class="photo" src="${esc(msrc(r))}" alt="${esc(r.nome)}" style="margin-bottom:8px">`:''}<div style="font-size:1.35rem"><b>${esc(r.hora||'')}</b> ${esc(r.nome)}${done?' <span class="tag ok">Pronto</span>':''}</div><div>${(r.itens||[]).map(i=>esc(i.nome)).join(', ')}</div></div>`}).join('')}</section>`}
+// --- turno de quem fica com a Vilma
+const myTurn=()=>S.turnos.filter(t=>t.pid===me?.pid&&!t.fim).sort((a,b)=>b.inicio.localeCompare(a.inicio))[0];
+function turnoCard(){if(!me||['vilma','tv'].includes(me.role))return'';const t=myTurn(),td=today();
+  const mine=Array.from({length:7},(_,i)=>ymd(addD(new Date(),i))).flatMap(d=>apoioOn(d).filter(a=>(a.pids||[]).includes(me.pid)).map(a=>({d,a})));
+  const hoje=S.turnos.filter(x=>x.date===td).sort((a,b)=>a.inicio.localeCompare(b.inicio));
+  return `<section class="card" style="grid-column:1/-1;border:2px solid var(--teal)"><div class="row"><h2 style="margin:0">Meu turno · ${esc(me.name)}</h2>${t?`<span class="tag ok">Em turno desde ${esc(at(t.inicio))}</span>`:''}</div>
+   <div class="row" style="margin-top:10px">${t?`<button class="vbig bad" data-a="turno_fim">Encerrar meu turno</button>`:`<button class="vbig pri" data-a="turno_ini">Começar meu turno</button>`}<button class="vbig" data-a="nota">Registrar relato (texto, áudio ou vídeo)</button></div>
+   <p class="small">${mine.length?'Minha escala: '+mine.slice(0,5).map(({d,a})=>`${esc(dShort(d))} ${esc(a.inicio)}–${esc(a.fim)}`).join(' · '):'Você não está na agenda de apoio dos próximos dias.'}</p>
+   ${hoje.length?`<p class="small mut">Turnos de hoje: ${hoje.map(x=>`${esc(x.name)} ${esc(at(x.inicio))}–${x.fim?esc(at(x.fim)):'agora'}`).join(' · ')}</p>`:''}</section>`}
+Object.assign(ACT,{
+  async turno_ini(){if(myTurn())return;const ap=apoioOn(today()).find(a=>(a.pids||[]).includes(me.pid));if(await addDoc('turnos',stamp({date:today(),name:me.name,inicio:nowIso(),prev:ap?ap.inicio+'–'+ap.fim:''}),'Turno iniciado. Bom trabalho!'))say&&0},
+  turno_fim(){const t=myTurn();if(!t)return;form({title:'Encerrar turno',fields:[{k:'obs',label:'Como foi o turno? Algo para quem chega depois?',type:'textarea'}],submit:o=>updDoc('turnos/'+t.id,{fim:nowIso(),obs:o.obs},'Turno encerrado. Obrigado!')})},
+  cv_fim(){addDoc('conv',stamp({who:'s',kind:'fim',text:'Conversa encerrada',date:today()})).then(()=>{hush();location.hash='inicio'})},
+  async cv_nova(){if(convBusy)return;hush();await addDoc('conv',stamp({who:'s',kind:'fim',text:'Conversa encerrada',date:today()}));await compReply('nova')},
+});
 // --- vigia: avisa a família quando remédio ou atividade não foi feito
 async function watchdog(){if(!db||!canWrite||!loaded.has('doses')||!loaded.has('meds')||!loaded.has('events'))return;const td=today(),n=nowMin();
   const go=async(id,type,text)=>{if(watchdog.seen.has(id))return;watchdog.seen.add(id);try{const ex=await db.doc('alerts/'+id).get();if(!ex.exists)await db.doc('alerts/'+id).set(stamp({type,text,status:'aberto',date:td}))}catch(e){}};
@@ -1139,7 +1171,7 @@ render();
   sub('shifts',db.collection('shifts').where('date','>=',d30));sub('exp',db.collection('exp'));sub('tasks',db.collection('tasks'));sub('people',db.collection('people'));
   sub('mem',db.collection('mem'));sub('recados',db.collection('recados').where('date','>=',ymd(addD(new Date(),-7))));sub('alerts',db.collection('alerts').where('status','==','aberto'));sub('cfg',db.collection('cfg'));sub('ativ',db.collection('ativ').where('date','>=',d60));
   sub('conv',db.collection('conv').where('date','>=',ymd(addD(new Date(),-7))));sub('perfil',db.collection('perfil'));sub('insights',db.collection('insights'));
-  sub('dieta',db.collection('dieta'));sub('insumos',db.collection('insumos'));sub('apoio',db.collection('apoio'));sub('preparos',db.collection('preparos').where('date','>=',d60));sub('notas',db.collection('notas').where('date','>=',d60));sub('logs',db.collection('logs').where('date','>=',d60));
+  sub('dieta',db.collection('dieta'));sub('insumos',db.collection('insumos'));sub('apoio',db.collection('apoio'));sub('preparos',db.collection('preparos').where('date','>=',d60));sub('notas',db.collection('notas').where('date','>=',d60));sub('logs',db.collection('logs').where('date','>=',d60));sub('turnos',db.collection('turnos').where('date','>=',d60));
   if(!canWrite)setStatus('Você pode ver os dados, mas não alterar. Peça a quem administra o Vilma 360.',true);
   if(!me)setTimeout(()=>{if(!me&&!$('#modal').classList.contains('open'))chooseWho()},2500);
   try{assets=await claude.use('assets')}catch(e){}

@@ -14,3 +14,9 @@ Só quem entra como **filho ou filha** (papel `admin` no Firebase) cadastra e al
 | Agenda de apoio | Painel > Agenda de apoio | Data, horário e pessoas na casa, com repetição semanal. Mostra os horários sem ninguém. A Vilma vê quem está com ela, e a Companheira também sabe. |
 | Limites de alerta | Painel > Limites e alertas | Prazo para confirmar remédio e atividade, e mínimo e máximo de cada medição. O app não sugere valores: os limites devem ser combinados com o médico. |
 | Revisão das memórias | Painel > Memórias | O que os familiares enviam fica "Aguardando revisão" até um filho aprovar. Antes disso, a Companheira não usa. Aceita foto ou vídeo. |
+
+## Painéis de cada pessoa
+
+- **Vilma (celular, tablet) e Modo TV** mostram as mesmas informações: o remédio da hora, com as fotos da embalagem e do comprimido; o Mimo; a programação do dia; as refeições previstas, com foto; e a agenda dos próximos 7 dias, com quem estará com ela e as atividades, o local e a hora de sair.
+- **Profissionais de apoio e familiares que ficam com a Vilma** abrem o "Cuidado do dia". Ali registram o início e o fim do turno, confirmam os remédios (com as fotos), registram o preparo das refeições e gravam relatos em texto, áudio ou vídeo. Os turnos aparecem no Histórico e na ficha da pessoa.
+- **Conversa com o Mimo**: "Terminar conversa" encerra e volta ao início. "Nova conversa" encerra a atual e o Mimo começa outra. A conversa encerrada não entra mais no que o Mimo considera, mas o que ele aprendeu sobre a Vilma continua guardado.

@@ -43,3 +43,10 @@ test('contexto mostra quem está na casa e esconde memórias pendentes', () => {
   assert.match(ctx, /adora forró/);
   assert.doesNotMatch(ctx, /Pendente/);
 });
+test('conversa encerrada não entra no contexto', () => {
+  const now = { date: '2027-01-04', min: 600, hm: '10:00' };
+  const ctx = C.buildCtx({ cfg: {}, week: [], events: [], meds: [], doses: [], recados: [], people: [], mem: [], perfil: [], daily: [], ativ: [],
+    conv: [{ who: 'v', text: 'antiga', at: '2027-01-04T10:00:00Z', date: '2027-01-04' }, { who: 's', kind: 'fim', at: '2027-01-04T11:00:00Z', date: '2027-01-04' }, { who: 'v', text: 'nova', at: '2027-01-04T12:00:00Z', date: '2027-01-04' }] }, now);
+  assert.doesNotMatch(ctx, /antiga/);
+  assert.match(ctx, /nova/);
+});

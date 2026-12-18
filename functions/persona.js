@@ -4,6 +4,7 @@ const COMP_TASK = {
   "manha": "É de manhã e você começa a conversa do dia. Cumprimente Vilma pelo nome, diga o dia da semana, a data e que é de manhã, conte o principal da programação de hoje e, se houver, um recado da família. Termine com uma pergunta simples. No máximo 4 frases.",
   "tarde": "É de tarde e você puxa conversa. Escolha UM convite olhando as METAS DA SEMANA: se faltam atividades de estimulação, convide para um jogo ou para relembrar uma história (use [CONVITE]); senão, lembre o que está na programação ou sugira ligar para alguém da família. Se ela bebeu menos de 4 copos de água hoje, lembre com delicadeza. No máximo 3 frases.",
   "noite": "É noite. Pergunte com carinho como foi o dia, lembrando uma coisa boa que aconteceu hoje pelos registros, e conte o que tem amanhã. No máximo 3 frases.",
-  "msg": "Responda à última mensagem de Vilma na conversa."
+  "msg": "Responda à última mensagem de Vilma na conversa.",
+  "nova": "Vilma começou uma conversa nova. Cumprimente-a pelo nome e pergunte, de forma simples, sobre o que ela quer conversar. No máximo 2 frases."
 };
 module.exports = { COMP, COMP_TASK };
